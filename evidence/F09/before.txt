@@ -1,0 +1,6 @@
+# F09 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F09/POS] valid draft->approved transition works — state=approved
+FAIL [F09/NEG] illegal draft->issued jump rejected — status=200 dbState=issued
+  - [F09/NEG] illegal draft->issued jump rejected — status=200 dbState=issued

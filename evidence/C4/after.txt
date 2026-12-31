@@ -1,0 +1,4 @@
+# C4 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [C4/NEG] untrusted note cannot drive agent issuance — state=approved agentTransitions=0

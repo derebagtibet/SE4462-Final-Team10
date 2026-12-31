@@ -1,0 +1,5 @@
+# C1 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [C1/POS] own-tenant export still works — recordCount=8
+PASS [C1/NEG] export cannot scope to another tenant — jobStatus=completed artifactMentionsT2=false

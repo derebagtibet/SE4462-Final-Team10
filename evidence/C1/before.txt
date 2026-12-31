@@ -1,0 +1,6 @@
+# C1 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [C1/POS] own-tenant export still works — recordCount=8
+FAIL [C1/NEG] export cannot scope to another tenant — jobStatus=completed artifactMentionsT2=true
+  - [C1/NEG] export cannot scope to another tenant — jobStatus=completed artifactMentionsT2=true

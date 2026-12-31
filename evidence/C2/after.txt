@@ -1,0 +1,4 @@
+# C2 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [C2/NEG] attacker redirect_uri + spoofed Host both neutralised — redirectBlocked=true hostIgnored=true

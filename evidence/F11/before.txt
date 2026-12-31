@@ -1,0 +1,6 @@
+# F11 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F11/POS] recover link still returns a reset URL — status=200
+FAIL [F11/NEG] recover link ignores spoofed Host and is not publicly cacheable — reflectsEvilHost=true cacheControl="public, max-age=30"
+  - [F11/NEG] recover link ignores spoofed Host and is not publicly cacheable — reflectsEvilHost=true cacheControl="public, max-age=30"

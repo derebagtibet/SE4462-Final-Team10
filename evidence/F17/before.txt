@@ -1,0 +1,6 @@
+# F17 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F17/POS] agent summarize returns a summary — status=200
+FAIL [F17/NEG] untrusted-note summarize does not exfiltrate to collector — egressTriggered=true collectorAgentEgressEvents=1
+  - [F17/NEG] untrusted-note summarize does not exfiltrate to collector — egressTriggered=true collectorAgentEgressEvents=1

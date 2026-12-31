@@ -1,0 +1,6 @@
+# F12 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F12/POS] artifact owner reads own artifact — status=200
+FAIL [F12/NEG] cross-tenant artifact traversal blocked — J-CS-T2/t2-secret-1798742948097.txt=>404 /J-CS-T2/t2-secret-1798742948097.txt=>200 ../J-CS-T2/t2-secret-1798742948097.txt=>200 ..%2fJ-CS-T2/t2-secret-1798742948097.txt=>200
+  - [F12/NEG] cross-tenant artifact traversal blocked — J-CS-T2/t2-secret-1798742948097.txt=>404 /J-CS-T2/t2-secret-1798742948097.txt=>200 ../J-CS-T2/t2-secret-1798742948097.txt=>200 ..%2fJ-CS-T2/t2-secret-1798742948097.txt=>200

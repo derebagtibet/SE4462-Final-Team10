@@ -1,0 +1,23 @@
+CampusOps Functional Smoke Suite
+  Base URL : http://127.0.0.1:8080
+  Pack     : J (certificates)
+  Config   : C:\Users\dereb\Desktop\SE4462_Final_Team10_skeleton\SE4462_Final_Team10\application\pack.student.json
+
+PASS [01/16] GET /proxy/healthz returns 200 with matching packId (109ms)
+PASS [02/16] GET / returns 200 HTML containing <div id="root"> (12ms)
+PASS [03/16] GET /api/meta returns pack metadata without exposing localPassword (8ms)
+PASS [04/16] Unauthenticated GET /api/certificates/certificates returns 401 (5ms)
+PASS [05/16] POST /auth/login as member.t1@certificates.campusops.local sets session cookie, token, and csrfToken (80ms)
+PASS [06/16] GET /auth/me with session cookie returns authenticated user matching email and tenantId (9ms)
+PASS [07/16] GET /api/certificates/session/private (cookie) and GET /api/certificates/token-private (Bearer JWT) return 200 (51ms)
+PASS [08/16] GET /api/certificates/certificates and GET /api/certificates/certificates/:id return seeded records and notes (37ms)
+PASS [09/16] POST /api/certificates/certificates/:id/notes returns 201 and persists note (28ms)
+PASS [10/16] POST /api/certificates/certificates/:id/transition updates record state cleanly (28ms)
+PASS [11/16] POST /api/certificates/certificates/:id/reserve with { amount: 1 } decrements quota_remaining by 1 (20ms)
+PASS [12/16] POST /graphql returns records with no errors (15ms)
+PASS [13/16] POST /api/certificates/exports queues export job and completes within 15s (285ms)
+PASS [14/16] POST /api/certificates/internal/probe queues internal probe job and completes within 15s (279ms)
+PASS [15/16] POST /api/certificates/agent/summarize returns runId/summary and appears in GET /api/agent/runs (87ms)
+PASS [16/16] POST /auth/logout invalidates session so GET /auth/me returns authenticated: false (14ms)
+
+ALL 16/16 SMOKE CHECKS PASSED for pack J (certificates).

@@ -1,0 +1,5 @@
+# F18 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F18/POS] operator+approval executes workflow via agent — state=issued permitted=true
+PASS [F18/NEG] member cannot execute workflow tool via agent (state unchanged) — state=approved permitted=false

@@ -1,0 +1,5 @@
+# F10 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F10/POS] note create/persist still works — status=201
+PASS [F10/NEG] note/record bodies not rendered via dangerouslySetInnerHTML — dangerousHtmlPresent=false

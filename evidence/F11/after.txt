@@ -1,0 +1,5 @@
+# F11 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F11/POS] recover link still returns a reset URL — status=200
+PASS [F11/NEG] recover link ignores spoofed Host and is not publicly cacheable — reflectsEvilHost=false cacheControl="no-store"

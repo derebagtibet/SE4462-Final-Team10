@@ -1,0 +1,6 @@
+# F08 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F08/POS] single reserve decrements quota by 1 — before=1 after=0
+FAIL [F08/NEG] concurrent reserves never oversell the last unit — concurrent=10 succeeded=10 finalQuota=-9
+  - [F08/NEG] concurrent reserves never oversell the last unit — concurrent=10 succeeded=10 finalQuota=-9

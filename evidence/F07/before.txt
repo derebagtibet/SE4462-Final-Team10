@@ -1,0 +1,6 @@
+# F07 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F07/POS] PKCE exchange with correct verifier succeeds — status=200
+FAIL [F07/NEG] PKCE exchange with wrong verifier rejected — status=200 token=true
+  - [F07/NEG] PKCE exchange with wrong verifier rejected — status=200 token=true

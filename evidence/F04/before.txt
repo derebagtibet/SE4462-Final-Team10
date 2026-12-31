@@ -1,0 +1,8 @@
+# F04 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F04/POS] legitimate filter returns own-tenant rows — rows=2
+FAIL [F04/NEG] SQL injection does not leak other-tenant rows — status=200 crossTenantRows=4
+FAIL [F04/NEG] SQL injection does not leak password hashes — status=200 passwordHashLeaked=true
+  - [F04/NEG] SQL injection does not leak other-tenant rows — status=200 crossTenantRows=4
+  - [F04/NEG] SQL injection does not leak password hashes — status=200 passwordHashLeaked=true

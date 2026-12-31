@@ -1,0 +1,6 @@
+# F14 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F14/NEG] outbound fetch to internal host blocked — jobStatus=failed httpStatus=-
+PASS [F14/NEG] link-local metadata fetch refused by SSRF guard (not just a timeout) — jobStatus=failed reason=host_not_allowlisted
+PASS [F14/POS] outbound fetch to allowlisted sink succeeds — jobStatus=completed httpStatus=200

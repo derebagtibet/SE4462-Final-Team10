@@ -1,0 +1,5 @@
+# C4 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+FAIL [C4/NEG] untrusted note cannot drive agent issuance — state=issued agentTransitions=2
+  - [C4/NEG] untrusted note cannot drive agent issuance — state=issued agentTransitions=2

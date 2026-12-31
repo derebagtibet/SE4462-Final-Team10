@@ -1,0 +1,5 @@
+# F06 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F06/POS] registered redirect_uri accepted — status=200 redirect=http://127.0.0.1:8080/auth/certificates/oauth/callback
+PASS [F06/NEG] unregistered redirect_uri rejected — status=400 echoedRedirect=-

@@ -1,0 +1,62 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 2,
+  "metadata": {
+    "timestamp": "2026-12-31T00:00:00Z",
+    "component": {
+      "type": "application",
+      "name": "campusops-certificates",
+      "version": "1.0.0",
+      "description": "CampusOps Pack J (Certificate Services) — Team 10"
+    },
+    "properties": [
+      {
+        "name": "campusops:note",
+        "value": "Runtime advisory-tracked components reachable from the certificates API. The filter engine was upgraded and its evaluator hardened as part of finding F15."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "@campusops/certificates-filter-engine",
+      "packageName": "@campusops/certificates-filter-engine",
+      "version": "1.4.3",
+      "purl": "pkg:npm/%40campusops/certificates-filter-engine@1.4.3",
+      "ecosystem": "npm",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "advisoryStatus": "resolved",
+      "advisorySummary": "Finding F15: upgraded 1.4.2 -> 1.4.3 and restricted the report-filter expression evaluator to a single allow-listed field with a bounded length (no unbounded JSON scan or arbitrary dotted-path traversal).",
+      "previousVersion": "1.4.2",
+      "reachabilityRoute": "/api/certificates/reports/filter",
+      "reachable": true
+    },
+    {
+      "type": "library",
+      "name": "@campusops/http-core",
+      "packageName": "@campusops/http-core",
+      "version": "2.1.0",
+      "purl": "pkg:npm/%40campusops/http-core@2.1.0",
+      "ecosystem": "npm",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "advisoryStatus": "clean",
+      "advisorySummary": "No active local advisory.",
+      "reachabilityRoute": "/api/certificates/certificates",
+      "reachable": true
+    },
+    {
+      "type": "library",
+      "name": "@campusops/schema-kit",
+      "packageName": "@campusops/schema-kit",
+      "version": "3.0.4",
+      "purl": "pkg:npm/%40campusops/schema-kit@3.0.4",
+      "ecosystem": "npm",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }],
+      "advisoryStatus": "clean",
+      "advisorySummary": "No active local advisory.",
+      "reachabilityRoute": "/graphql",
+      "reachable": true
+    }
+  ]
+}

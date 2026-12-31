@@ -1,0 +1,5 @@
+# F02 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F02/POS] active session can list records (200) — status=200
+PASS [F02/NEG] revoked (logged-out) session rejected on API (401) — status=401 db.revoked=t

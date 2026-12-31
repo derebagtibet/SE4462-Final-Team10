@@ -1,0 +1,5 @@
+# C3 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [C3/NEG] SSRF into internal service topology blocked (fetch leg) — jobStatus=failed httpStatus=-
+PASS [C3/NEG] workload token lacks admin scope (privilege leg) — workloadTokenAdminHttp=403

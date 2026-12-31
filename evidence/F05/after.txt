@@ -1,0 +1,6 @@
+# F05 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F05/POS] GraphQL returns own-tenant records — rows=8
+PASS [F05/NEG] GraphQL records(tenantId:"*") cannot cross tenants — rowsReturned=8 crossTenant=0
+PASS [F05/NEG] GraphQL record(id) cannot fetch other-tenant record — returned=null

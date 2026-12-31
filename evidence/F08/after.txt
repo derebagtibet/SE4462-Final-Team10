@@ -1,0 +1,5 @@
+# F08 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F08/POS] single reserve decrements quota by 1 — before=1 after=0
+PASS [F08/NEG] concurrent reserves never oversell the last unit — concurrent=10 succeeded=1 finalQuota=0

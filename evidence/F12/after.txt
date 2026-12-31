@@ -1,0 +1,5 @@
+# F12 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F12/POS] artifact owner reads own artifact — status=200
+PASS [F12/NEG] cross-tenant artifact traversal blocked — J-CS-T2/t2-secret-1798744810224.txt=>404 /J-CS-T2/t2-secret-1798744810224.txt=>404 ../J-CS-T2/t2-secret-1798744810224.txt=>404 ..%2fJ-CS-T2/t2-secret-1798744810224.txt=>404

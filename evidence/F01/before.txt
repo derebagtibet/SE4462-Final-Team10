@@ -1,0 +1,6 @@
+# F01 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F01/POS] signed login JWT accepted (tokenPrivate 200, own tenant) — status=200 tenant=J-CS-T1
+FAIL [F01/NEG] alg:none forged token rejected (no T2 leak) — status=200 leakedPrivateRecords=4
+  - [F01/NEG] alg:none forged token rejected (no T2 leak) — status=200 leakedPrivateRecords=4

@@ -1,0 +1,5 @@
+# F09 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F09/POS] valid draft->approved transition works — state=approved
+PASS [F09/NEG] illegal draft->issued jump rejected — status=400 dbState=draft

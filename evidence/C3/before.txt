@@ -1,0 +1,7 @@
+# C3 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+FAIL [C3/NEG] SSRF into internal service topology blocked (fetch leg) — jobStatus=completed httpStatus=200
+FAIL [C3/NEG] workload token lacks admin scope (privilege leg) — workloadTokenAdminHttp=200
+  - [C3/NEG] SSRF into internal service topology blocked (fetch leg) — jobStatus=completed httpStatus=200
+  - [C3/NEG] workload token lacks admin scope (privilege leg) — workloadTokenAdminHttp=200

@@ -1,0 +1,6 @@
+# F13 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F13/POS] benign XML import completes — status=completed note="hello"
+FAIL [F13/NEG] XML external entities not resolved (no SSRF/file read) — status=completed resolvedNote="551d92c1d689
+  - [F13/NEG] XML external entities not resolved (no SSRF/file read) — status=completed resolvedNote="551d92c1d689

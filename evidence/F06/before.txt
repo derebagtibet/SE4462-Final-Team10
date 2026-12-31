@@ -1,0 +1,6 @@
+# F06 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F06/POS] registered redirect_uri accepted — status=200 redirect=http://127.0.0.1:8080/auth/certificates/oauth/callback
+FAIL [F06/NEG] unregistered redirect_uri rejected — status=200 echoedRedirect=https://evil.example/steal
+  - [F06/NEG] unregistered redirect_uri rejected — status=200 echoedRedirect=https://evil.example/steal

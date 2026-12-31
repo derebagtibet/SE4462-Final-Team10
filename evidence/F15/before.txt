@@ -1,0 +1,8 @@
+# F15 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F15/POS] report filter still returns records — rows=5
+FAIL [F15/NEG] unbounded filter expression restricted — status=200
+FAIL [F15/NEG] SBOM filter-engine advisory resolved + version bumped — version=undefined status=undefined
+  - [F15/NEG] unbounded filter expression restricted — status=200
+  - [F15/NEG] SBOM filter-engine advisory resolved + version bumped — version=undefined status=undefined

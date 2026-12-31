@@ -1,0 +1,5 @@
+# C2 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+FAIL [C2/NEG] attacker redirect_uri + spoofed Host both neutralised — redirectBlocked=false hostIgnored=true
+  - [C2/NEG] attacker redirect_uri + spoofed Host both neutralised — redirectBlocked=false hostIgnored=true

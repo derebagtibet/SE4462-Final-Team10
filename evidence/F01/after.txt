@@ -1,0 +1,5 @@
+# F01 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F01/POS] signed login JWT accepted (tokenPrivate 200, own tenant) — status=200 tenant=J-CS-T1
+PASS [F01/NEG] alg:none forged token rejected (no T2 leak) — status=401 leakedPrivateRecords=0

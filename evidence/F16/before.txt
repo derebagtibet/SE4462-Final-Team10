@@ -1,0 +1,8 @@
+# F16 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F16/POS] internal probe (status+directory) still completes — jobStatus=completed
+FAIL [F16/NEG] workload token denied at admin tenant-secrets (401) — workloadTokenAdminHttp=200
+FAIL [F16/NEG] unauthenticated internal /status rejected (401) — unauthHttp=200
+  - [F16/NEG] workload token denied at admin tenant-secrets (401) — workloadTokenAdminHttp=200
+  - [F16/NEG] unauthenticated internal /status rejected (401) — unauthHttp=200

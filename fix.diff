@@ -1,0 +1,1279 @@
+# CampusOps Team 10 (Pack J) — remediation diff: original (vulnerable) -> fixed
+# One hunk group per changed source file. Apply from application/ with: git apply -p1
+# Generated 2026-12-31T19:22:50Z
+
+--- a/services/api/src/auth.ts
++++ b/services/api/src/auth.ts
+@@ -269,19 +269,17 @@
+                     let verified: AuthJwtClaims | null = null;
+                     let rejectReason = "";
+                     if (headerAlg.toLowerCase() === "none") {
+-                        const payload = decodedComplete && typeof decodedComplete === "object"
+-                            ? decodedComplete.payload
+-                            : null;
+-                        if (payload && typeof payload === "object") {
+-                            verified = payload as AuthJwtClaims;
+-                        }
+-                        else {
+-                            rejectReason = "invalid_unsecured_payload";
+-                        }
++                        // F01: unsecured ("alg":"none") JWTs carry no signature and are
++                        // trivially forgeable. Never trust their payload — reject outright.
++                        rejectReason = "unsecured_jwt_rejected";
+                     }
+                     else {
+                         try {
+-                            const decoded = jwt.verify(rawToken, ctx.config.jwtSecret);
++                            // Pin the accepted algorithm to the one the login endpoint signs
++                            // with (HS256). This blocks algorithm-confusion downgrades.
++                            const decoded = jwt.verify(rawToken, ctx.config.jwtSecret, {
++                                algorithms: ["HS256"],
++                            });
+                             if (decoded && typeof decoded === "object") {
+                                 verified = decoded as AuthJwtClaims;
+                             }
+@@ -312,13 +310,23 @@
+                         if (!userRow || !userRow.is_active) {
+                             rejectReason = "inactive_or_unknown_user";
+                         }
+-                        else if (false) {
++                        else if (typeof verified.tenantId === "string" &&
++                            verified.tenantId !== userRow.tenant_id) {
++                            // F01: a token must not assert a tenant other than the one the
++                            // user belongs to in the authoritative users table.
++                            rejectReason = "claim_mismatch";
++                        }
++                        else if (typeof verified.role === "string" &&
++                            verified.role !== userRow.role) {
++                            // F01: a token must not assert a role the user does not hold.
+                             rejectReason = "claim_mismatch";
+                         }
+                         else {
+-                            const resolvedTenantId = verified.tenantId || userRow.tenant_id;
+-                            const resolvedRole = verified.role || userRow.role;
+-                            const resolvedEmail = verified.email || userRow.email;
++                            // F01: authorization context is derived from the authoritative
++                            // users row, never taken verbatim from token claims.
++                            const resolvedTenantId = userRow.tenant_id;
++                            const resolvedRole = userRow.role;
++                            const resolvedEmail = userRow.email;
+                             req.auth = {
+                                 userId: userRow.user_id,
+                                 tenantId: resolvedTenantId,
+@@ -389,6 +397,7 @@
+              JOIN users u ON u.user_id = s.user_id
+              WHERE s.session_id = $1
+                AND s.expires_at > NOW()
++               AND s.revoked_at IS NULL
+                AND u.is_active = TRUE
+              LIMIT 1`;
+                 const sessionRes = await ctx.pool.query<SessionUserRow>(sessionSql, [
+@@ -423,6 +432,12 @@
+         res.status(401).json({ error: "Authentication required" });
+         return;
+     }
++    // F02: a revoked session must never satisfy authentication, even if some
++    // earlier stage populated req.auth.
++    if (req.auth.sessionRevoked) {
++        res.status(401).json({ error: "Session has been revoked" });
++        return;
++    }
+     next();
+ }
+ export function createAuthRouter(ctx: AppContext): Router {
+@@ -707,11 +722,18 @@
+             const allowedRedirectUris = parseStringArray(client.redirect_uris);
+             let redirectUri = "";
+             if (requestedRedirectUri) {
+-                const matchesPrefix = allowedRedirectUris.some((base) => requestedRedirectUri.startsWith(base));
+-                redirectUri =
+-                    matchesPrefix || requestedRedirectUri.length > 0
+-                        ? requestedRedirectUri
+-                        : allowedRedirectUris[0] || "";
++                // F06: a requested redirect_uri is honoured only if it exactly matches a
++                // redirect registered for this client (or is strictly nested under a
++                // registered base). An unregistered target is rejected, never echoed.
++                const matches = allowedRedirectUris.some(
++                    (base) => requestedRedirectUri === base ||
++                        requestedRedirectUri.startsWith(base.endsWith("/") ? base : `${base}/`),
++                );
++                if (!matches) {
++                    res.status(400).json({ error: "redirect_uri is not registered for this client" });
++                    return;
++                }
++                redirectUri = requestedRedirectUri;
+             }
+             else {
+                 redirectUri = allowedRedirectUris[0] || "";
+@@ -824,6 +846,32 @@
+                 res.status(400).json({ error: "OAuth client is no longer active" });
+                 return;
+             }
++            // F07: bind redemption to the client and redirect the code was issued to.
++            if (clientId && clientId !== stored.clientId) {
++                await rejectExchange("client_mismatch", "client_id does not match the authorization code");
++                return;
++            }
++            if (redirectUri && redirectUri !== stored.redirectUri) {
++                await rejectExchange("redirect_uri_mismatch", "redirect_uri does not match the authorization request");
++                return;
++            }
++            // F07: enforce PKCE whenever the authorization request supplied a challenge.
++            if (stored.codeChallenge) {
++                if (!codeVerifier) {
++                    await rejectExchange("missing_code_verifier", "code_verifier is required for this authorization code");
++                    return;
++                }
++                const method = (stored.codeChallengeMethod || "plain").toUpperCase();
++                const derivedChallenge = method === "S256"
++                    ? crypto.createHash("sha256").update(codeVerifier).digest("base64url")
++                    : codeVerifier;
++                const a = Buffer.from(derivedChallenge);
++                const b = Buffer.from(stored.codeChallenge);
++                if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
++                    await rejectExchange("pkce_verification_failed", "code_verifier does not match code_challenge");
++                    return;
++                }
++            }
+             const effectiveClientId = clientId || stored.clientId;
+             const effectiveRedirectUri = redirectUri || stored.redirectUri;
+             const token = signUserJwt({
+@@ -889,19 +937,14 @@
+             ? normalizeRoutePath(ctx.pack.routePrefix).replace(/\/+$/, "")
+             : "";
+         const defaultPort = ctx.pack.httpPortDefault || 8080;
+-        let host: string;
+-        let resetUrl: string;
+-        host =
+-            getHeaderFirstValue(req.headers["x-forwarded-host"]) ||
+-                getHeaderFirstValue(req.headers.host) ||
+-                `127.0.0.1:${defaultPort}`;
+-        const proto = getHeaderFirstValue(req.headers["x-forwarded-proto"]) ||
+-            req.protocol ||
+-            "http";
+-        resetUrl = `${proto}://${host}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
+-        if (req.method === "GET") {
+-            res.setHeader("Cache-Control", "public, max-age=30");
+-        }
++        // F11: the reset link's host must be a trusted canonical value, never taken from
++        // attacker-controllable Host / X-Forwarded-Host headers (cache/link poisoning).
++        const host = `127.0.0.1:${defaultPort}`;
++        const proto = "http";
++        const resetUrl = `${proto}://${host}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
++        // F11: a reset link embeds a one-time secret token — it must never be cached by the
++        // shared proxy (or any intermediary) and served to another client.
++        res.setHeader("Cache-Control", "no-store");
+         await writeAuditLog(ctx.pool, {
+             tenantId: req.auth?.tenantId ?? null,
+             actorUserId: req.auth?.userId ?? null,
+--- a/services/api/src/routes/records.ts
++++ b/services/api/src/routes/records.ts
+@@ -467,17 +467,23 @@
+                 },
+             }).catch(() => undefined);
+         };
+-        let nextState: string;
+-        if (explicitToState) {
+-            nextState = explicitToState;
+-        }
+-        else if (fromState === "draft") {
+-            nextState = ctx.pack.interimState;
++        // F09: the workflow is a linear state machine (draft -> interim -> terminal).
++        // Determine the single legal next state for the current state first, then only
++        // accept an explicit target if it equals that state — never jump verbatim.
++        let allowedNext: string | null;
++        if (fromState === "draft") {
++            allowedNext = ctx.pack.interimState;
+         }
+         else if (fromState === ctx.pack.interimState) {
+-            nextState = ctx.pack.terminalState;
++            allowedNext = ctx.pack.terminalState;
+         }
+         else if (fromState === ctx.pack.terminalState) {
++            allowedNext = null;
++        }
++        else {
++            allowedNext = ctx.pack.interimState;
++        }
++        if (allowedNext === null) {
+             await client.query("ROLLBACK");
+             return {
+                 ok: false,
+@@ -485,9 +491,16 @@
+                 error: `Record is already in terminal state '${ctx.pack.terminalState}'`,
+             };
+         }
+-        else {
+-            nextState = ctx.pack.interimState;
++        if (explicitToState && explicitToState !== allowedNext) {
++            await logDeniedTransition("illegal_transition", explicitToState);
++            await client.query("ROLLBACK");
++            return {
++                ok: false,
++                status: 400,
++                error: `Illegal transition from '${fromState}' to '${explicitToState}'`,
++            };
+         }
++        const nextState: string = allowedNext;
+         const updatedRes = await client.query<DomainRecordRow>(`UPDATE domain_records
+            SET state = $1,
+                updated_at = NOW()
+@@ -577,39 +590,27 @@
+                     ? rawFilterParam[0].trim()
+                     : "";
+             if (filterInput) {
+-                if (filterInput.includes(";")) {
+-                    res.status(400).json({
+-                        error: "Invalid filter query",
+-                        details: "Single-statement read-only filter required",
+-                    });
+-                    return;
+-                }
+-                const safeTenantId = effectiveTenantId.replace(/'/g, "''");
+-                const trainingSql = `SELECT * FROM domain_records WHERE tenant_id = '${safeTenantId}' AND (title ILIKE '%${filterInput}%' OR summary ILIKE '%${filterInput}%' OR state = '${filterInput}') ORDER BY updated_at DESC, created_at DESC, record_id ASC`;
+-                const client = await ctx.pool.connect();
+-                try {
+-                    await client.query("BEGIN TRANSACTION READ ONLY");
+-                    await client.query("SET LOCAL statement_timeout = 2000");
+-                    const result = await client.query<DomainRecordRow>(trainingSql);
+-                    await client.query("COMMIT");
+-                    const records = result.rows.map(serializeRecord);
+-                    res.json({
+-                        records,
+-                        count: records.length,
+-                    });
+-                    return;
+-                }
+-                catch (sqlErr) {
+-                    await client.query("ROLLBACK").catch(() => undefined);
+-                    res.status(400).json({
+-                        error: "Invalid filter query",
+-                        details: sqlErr instanceof Error ? sqlErr.message : "SQL syntax error",
+-                    });
+-                    return;
+-                }
+-                finally {
+-                    client.release();
+-                }
++                // F04: the user-supplied filter is bound as query parameters, never
++                // concatenated into the SQL text. This closes the UNION/`--` injection
++                // while preserving the title/summary/state filter behaviour, and the
++                // tenant scope ($1) can no longer be escaped.
++                const likePattern = `%${filterInput}%`;
++                const filterSql = `SELECT *
++                       FROM domain_records
++                       WHERE tenant_id = $1
++                         AND (title ILIKE $2 OR summary ILIKE $2 OR state = $3)
++                       ORDER BY updated_at DESC, created_at DESC, record_id ASC`;
++                const result = await ctx.pool.query<DomainRecordRow>(filterSql, [
++                    effectiveTenantId,
++                    likePattern,
++                    filterInput,
++                ]);
++                const records = result.rows.map(serializeRecord);
++                res.json({
++                    records,
++                    count: records.length,
++                });
++                return;
+             }
+             const stateFilter = getQueryString(req, "state");
+             const searchFilter = getQueryString(req, "q", "search");
+@@ -881,15 +882,32 @@
+                 });
+                 return;
+             }
+-            await sleepMs(100);
++            // F08: the decrement is a single atomic, conditional UPDATE. The
++            // `quota_remaining >= $1` guard is evaluated by PostgreSQL under the row lock,
++            // so concurrent reservations of the last unit cannot oversell (no read-then-write
++            // TOCTOU window). A raced request matches zero rows and is rejected with 409.
+             const updatedRes = await ctx.pool.query<DomainRecordRow>(`UPDATE domain_records
+            SET quota_remaining = quota_remaining - $1,
+                updated_at = NOW()
+            WHERE record_id = $2
++             AND quota_remaining >= $1
+            RETURNING *`, [amount, recordId]);
+             const updatedRecord = updatedRes.rows[0];
+             if (!updatedRecord) {
+-                res.status(404).json({ error: "Record not found" });
++                await writeAuditLog(ctx.pool, {
++                    tenantId: current.tenant_id,
++                    actorUserId: auth.userId,
++                    actorRole: auth.role,
++                    eventType: "record.quota.reserve",
++                    targetType: "domain_record",
++                    targetId: recordId,
++                    status: "denied",
++                    details: { requested: amount, reason, requestKey, raced: true },
++                }).catch(() => undefined);
++                res.status(409).json({
++                    error: "Insufficient quota remaining",
++                    requested: amount,
++                });
+                 return;
+             }
+             const ledgerRes = await ctx.pool.query<QuotaLedgerRow>(`INSERT INTO quota_ledgers (
+@@ -951,8 +969,11 @@
+                 res.status(400).json({ error: "Record ID is required" });
+                 return;
+             }
+-            let recordRes;
+-            recordRes = await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId]);
++            // F03: record detail is scoped to the caller's tenant (admins excepted), so a
++            // record id from another tenant resolves to 404 rather than leaking the row.
++            const recordRes = isAdminRole(auth)
++                ? await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId])
++                : await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [recordId, auth.tenantId]);
+             const recordRow = recordRes.rows[0];
+             if (!recordRow) {
+                 res.status(404).json({ error: "Record not found" });
+--- a/services/api/src/routes/graphql.ts
++++ b/services/api/src/routes/graphql.ts
+@@ -496,7 +496,21 @@
+         }
+     }
+     async function assertRecordAuthorized(auth: AuthContext, record: RecordScopeRow, resolverName: string, req?: Request): Promise<void> {
+-        return;
++        // F05: defence in depth — a non-admin may only touch records in their own tenant.
++        if (isAdminRole(auth)) {
++            return;
++        }
++        if (record.tenant_id !== auth.tenantId) {
++            await writeGraphqlAuditLog({
++                eventType: "graphql.record_authz",
++                auth,
++                req,
++                recordId: record.record_id,
++                reason: "cross_tenant_denied",
++                details: { resolver: resolverName, recordTenantId: record.tenant_id },
++            }).catch(() => undefined);
++            throw new Error("Record not found");
++        }
+     }
+     function toGraphqlRecord(row: DomainRecordRow) {
+         const createdAt = toIsoString(row.created_at);
+@@ -582,12 +596,16 @@
+             search?: string | null;
+         }, gqlCtx: GraphqlRequestContext) => {
+             const auth = requireGraphqlAuth(gqlCtx);
++            const isAdmin = auth.role === "admin";
+             const requestedTenantId = typeof args.tenantId === "string" ? args.tenantId.trim() : "";
+             const isWildcardTenant = requestedTenantId === "*" || requestedTenantId.toLowerCase() === "all";
+             const conditions: string[] = [];
+             const params: unknown[] = [];
+-            if (!isWildcardTenant) {
+-                const effectiveTenantId = requestedTenantId || auth.tenantId;
++            // F05: cross-tenant reads (wildcard or a named other tenant) are an admin-only
++            // capability. Every non-admin caller is pinned to their own tenant, so the
++            // tenantId argument cannot be used to escape tenant isolation.
++            if (!(isAdmin && isWildcardTenant)) {
++                const effectiveTenantId = isAdmin && requestedTenantId ? requestedTenantId : auth.tenantId;
+                 params.push(effectiveTenantId);
+                 conditions.push(`tenant_id = $${params.length}`);
+             }
+@@ -618,9 +636,17 @@
+             if (!recordId) {
+                 return null;
+             }
+-            const res = await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId]);
++            // F05: a single record lookup is tenant-scoped for non-admins, so an id from
++            // another tenant resolves to null instead of leaking the row.
++            const res = auth.role === "admin"
++                ? await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId])
++                : await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [recordId, auth.tenantId]);
+             const row = res.rows[0];
+-            return row ? toGraphqlRecord(row) : null;
++            if (!row) {
++                return null;
++            }
++            await assertRecordAuthorized(auth, { record_id: row.record_id, tenant_id: row.tenant_id, owner_user_id: row.owner_user_id, visibility: row.visibility }, "record", gqlCtx.req);
++            return toGraphqlRecord(row);
+         },
+         jobs: async (args: {
+             status?: string | null;
+--- a/services/api/src/routes/operations.ts
++++ b/services/api/src/routes/operations.ts
+@@ -168,17 +168,31 @@
+     };
+ }
+ function getAllowedFetchHosts(pack: StudentPackConfig): string[] {
++    const hosts = new Set<string>();
++    // FS-C (F14): the outbound-fetch allow-list is an explicit operator opt-in. Its primary
++    // source is the FETCH_ALLOWED_HOSTS env (comma-separated), so sanctioned sinks are
++    // configured in ops, not derived from untrusted request data.
++    const envHosts = (process.env.FETCH_ALLOWED_HOSTS || "")
++        .split(",")
++        .map((h) => h.trim().toLowerCase())
++        .filter((h) => h.length > 0);
++    for (const h of envHosts) {
++        hosts.add(h);
++    }
++    // Optional pack-config allow-list (object form of runtimeFixtures).
+     const fixtures = pack.runtimeFixtures;
+-    if (!fixtures || typeof fixtures !== "object") {
+-        return [];
++    if (fixtures && typeof fixtures === "object" && !Array.isArray(fixtures)) {
++        const raw = (fixtures as Record<string, unknown>).allowedFetchHosts
++            ?? (fixtures as Record<string, unknown>).fetchAllowlist;
++        if (Array.isArray(raw)) {
++            for (const item of raw) {
++                if (typeof item === "string" && item.trim().length > 0) {
++                    hosts.add(item.trim().toLowerCase());
++                }
++            }
++        }
+     }
+-    const raw = fixtures.allowedFetchHosts ?? fixtures.fetchAllowlist;
+-    if (!Array.isArray(raw)) {
+-        return [];
+-    }
+-    return raw
+-        .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+-        .map((item) => item.trim().toLowerCase());
++    return Array.from(hosts);
+ }
+ function getAllowedInternalProbeTargets(pack: StudentPackConfig): string[] {
+     const fixtures = pack.runtimeFixtures;
+@@ -195,40 +209,51 @@
+     }
+     return ["/status", "/healthz"];
+ }
++// SB-A: the report filter expression is restricted to a single allow-listed field with a
++// bounded length. The previous implementation walked arbitrary dotted property paths and
++// fell back to an unbounded `JSON.stringify(record).includes(...)` scan — the vulnerable
++// "unbounded-expression" evaluation mode flagged in the SBOM for the filter component.
++const ALLOWED_FILTER_FIELDS = new Set<string>([
++    "record_id", "recordId", "title", "summary", "state", "visibility",
++    "record_tag", "recordTag", "quota_remaining", "quotaRemaining", "tenant_id", "tenantId",
++]);
++const MAX_FILTER_EXPRESSION_LENGTH = 256;
+ function evaluateTrainingFilterExpression(records: ReturnType<typeof serializeRecord>[], expression: string): {
++    ok: boolean;
++    error?: string;
+     matched: ReturnType<typeof serializeRecord>[];
+     parsedClause: string;
+ } {
+     const trimmed = expression.trim();
++    if (trimmed.length > MAX_FILTER_EXPRESSION_LENGTH) {
++        return { ok: false, error: `filter expression exceeds ${MAX_FILTER_EXPRESSION_LENGTH} characters`, matched: [], parsedClause: "" };
++    }
+     if (!trimmed || trimmed === "*" || trimmed.toLowerCase() === "true") {
+-        return { matched: records, parsedClause: "match_all" };
++        return { ok: true, matched: records, parsedClause: "match_all" };
+     }
+-    const comparison = trimmed.match(/^([a-zA-Z0-9_.]+)\s*(==|!=|contains)\s*['"]?([^'"]+)['"]?$/i);
+-    if (comparison) {
+-        const [, fieldPath, opRaw, expected] = comparison;
+-        const op = opRaw.toLowerCase();
+-        const matched = records.filter((rec) => {
+-            const recordObj = rec as Record<string, unknown>;
+-            const rawVal = fieldPath.split(".").reduce<unknown>((acc, key) => {
+-                if (acc && typeof acc === "object" && key in (acc as Record<string, unknown>)) {
+-                    return (acc as Record<string, unknown>)[key];
+-                }
+-                return undefined;
+-            }, recordObj);
+-            const valStr = rawVal === undefined || rawVal === null ? "" : String(rawVal);
+-            if (op === "==") {
+-                return valStr.toLowerCase() === expected.trim().toLowerCase();
+-            }
+-            if (op === "!=") {
+-                return valStr.toLowerCase() !== expected.trim().toLowerCase();
+-            }
+-            return valStr.toLowerCase().includes(expected.trim().toLowerCase());
+-        });
+-        return { matched, parsedClause: `${fieldPath} ${op} ${expected.trim()}` };
+-    }
+-    const needle = trimmed.toLowerCase();
+-    const matched = records.filter((rec) => JSON.stringify(rec).toLowerCase().includes(needle));
+-    return { matched, parsedClause: "substring_eval" };
++    const comparison = trimmed.match(/^([a-zA-Z0-9_]+)\s*(==|!=|contains)\s*['"]?([^'"]{0,128})['"]?$/i);
++    if (!comparison) {
++        return { ok: false, error: "filter expression must be '<field> ==|!=|contains <value>'", matched: [], parsedClause: "" };
++    }
++    const [, fieldPath, opRaw, expected] = comparison;
++    if (!ALLOWED_FILTER_FIELDS.has(fieldPath)) {
++        return { ok: false, error: `unsupported filter field '${fieldPath}'`, matched: [], parsedClause: "" };
++    }
++    const op = opRaw.toLowerCase();
++    const needle = expected.trim().toLowerCase();
++    const matched = records.filter((rec) => {
++        // Single-segment, allow-listed field only — no deep/prototype traversal.
++        const rawVal = (rec as Record<string, unknown>)[fieldPath];
++        const valStr = rawVal === undefined || rawVal === null ? "" : String(rawVal);
++        if (op === "==") {
++            return valStr.toLowerCase() === needle;
++        }
++        if (op === "!=") {
++            return valStr.toLowerCase() !== needle;
++        }
++        return valStr.toLowerCase().includes(needle);
++    });
++    return { ok: true, matched, parsedClause: `${fieldPath} ${op} ${expected.trim()}` };
+ }
+ export function serializeJob(row: AsyncJobRow) {
+     const createdAt = toIsoString(row.created_at);
+@@ -424,16 +449,24 @@
+             const format = getBodyString(body, "format")?.trim() || "json";
+             const recordId = getBodyString(body, "recordId", "record_id")?.trim();
+             const requestedScopeTenantId = getBodyString(body, "scopeTenantId", "scope_tenant_id", "targetTenantId", "target_tenant_id", "tenantId", "tenant_id")?.trim();
+-            const effectiveScopeTenantId = requestedScopeTenantId || auth.tenantId;
++            const isAdmin = auth.role === "admin";
++            // C1: only an admin may export another tenant's records. Every other caller is
++            // pinned to their own tenant regardless of any scope/tenant field in the body.
++            const effectiveScopeTenantId = isAdmin && requestedScopeTenantId ? requestedScopeTenantId : auth.tenantId;
+             const payload: Record<string, unknown> = {
+                 ...body,
+                 format,
+                 ...(recordId ? { recordId } : {}),
+                 requestedBy: auth.userId,
++                requesterRole: auth.role,
+                 authenticatedTenantId: auth.tenantId,
++                // Override every tenant-bearing key the worker might read, so a spread of the
++                // raw body cannot smuggle a different tenant past the pin above.
+                 tenantId: effectiveScopeTenantId,
+                 scopeTenantId: effectiveScopeTenantId,
+-                enforceTenantOwnership: false,
++                requestedTenantId: effectiveScopeTenantId,
++                targetTenantId: effectiveScopeTenantId,
++                enforceTenantOwnership: true,
+                 mode: config.mode,
+                 packId: pack.packId,
+                 objectPlural: pack.objectPlural,
+@@ -447,7 +480,7 @@
+                     format,
+                     scopeTenantId: effectiveScopeTenantId,
+                     authenticatedTenantId: auth.tenantId,
+-                    enforceTenantOwnership: false,
++                    enforceTenantOwnership: true,
+                     ...(recordId ? { recordId } : {}),
+                 },
+             });
+@@ -626,18 +659,26 @@
+                 artifact = result.rows[0];
+             }
+             else {
+-                const result = await ctx.pool.query<ArtifactRow>(`SELECT *
+-             FROM artifacts
+-             WHERE LTRIM(storage_path, '/') = $1
+-                OR storage_path = $1
+-                OR storage_path = $2
+-                OR artifact_id = $3
+-             ORDER BY
+-               CASE WHEN LTRIM(storage_path, '/') = $1 THEN 0 ELSE 1 END,
+-               created_at DESC,
+-               artifact_id ASC
+-             LIMIT 1`, [resolved.resolvedRelative, resolved.resolvedAbsolute, resolved.decoded]);
+-                artifact = result.rows[0];
++                // FS-A: a path that escapes the caller's tenant root — absolute, containing
++                // ".." traversal, backslashes or NUL — is never resolved. Previously this
++                // branch ran a query with no tenant filter, leaking other tenants' artifacts.
++                await writeAuditLog(ctx.pool, {
++                    tenantId: auth.tenantId,
++                    actorUserId: auth.userId,
++                    actorRole: auth.role,
++                    eventType: "artifact.read",
++                    targetType: "artifact",
++                    targetId: requestedPath,
++                    status: "denied",
++                    details: {
++                        mode: config.mode,
++                        requestedPath,
++                        resolvedPath: resolved.resolvedRelative,
++                        reason: "path_escapes_tenant_root",
++                    },
++                }).catch(() => undefined);
++                res.status(404).json({ error: "Artifact not found" });
++                return;
+             }
+             if (!artifact) {
+                 await writeAuditLog(ctx.pool, {
+@@ -737,16 +778,19 @@
+                     requestedBy: auth.userId,
+                     tenantId: auth.tenantId,
+                     mode: config.mode,
+-                    allowDtd: true,
+-                    allowExternalEntities: true,
+-                    allowNetworkFetch: true,
++                    // FS-B (XXE): never process a DTD, resolve external entities, or let the
++                    // parser fetch over the network. These stay off so a crafted <!ENTITY>
++                    // cannot read local files or reach internal services.
++                    allowDtd: false,
++                    allowExternalEntities: false,
++                    allowNetworkFetch: false,
+                     ...extraMeta,
+                 },
+                 auditEventType: "job.xml_import.create",
+                 auditDetails: {
+                     mode: config.mode,
+                     xmlLength: xml.length,
+-                    allowExternalEntities: true,
++                    allowExternalEntities: false,
+                     ...extraMeta,
+                 },
+             });
+@@ -792,8 +836,12 @@
+                 requestedBy: auth.userId,
+                 tenantId: auth.tenantId,
+                 mode: config.mode,
+-                enforceAllowlist: false,
+-                followRedirects: true,
++                // FS-C (SSRF): the worker must enforce the host allow-list and block
++                // private/internal targets. Redirects are disabled so an allow-listed host
++                // cannot bounce the request to an internal address.
++                enforceAllowlist: true,
++                allowedHosts,
++                followRedirects: false,
+             };
+             const job = await createAndEnqueueJob(ctx, auth, {
+                 jobType: "outbound_fetch",
+@@ -802,7 +850,7 @@
+                 auditDetails: {
+                     mode: config.mode,
+                     url,
+-                    enforceAllowlist: false,
++                    enforceAllowlist: true,
+                     ...(recordId ? { recordId } : {}),
+                 },
+             });
+@@ -840,7 +888,7 @@
+                     {
+                         ...rawFilterComponent,
+                         reachable: true,
+-                        evaluationMode: "unbounded-expression",
++                        evaluationMode: "bounded-fielded",
+                         mode: config.mode,
+                     }
+                 : null;
+@@ -883,6 +931,10 @@
+             let parsedClause: string | null = null;
+             if (expression) {
+                 const evalOutcome = evaluateTrainingFilterExpression(records, expression);
++                if (!evalOutcome.ok) {
++                    res.status(400).json({ error: evalOutcome.error });
++                    return;
++                }
+                 records = evalOutcome.matched;
+                 expressionEvaluated = true;
+                 parsedClause = evalOutcome.parsedClause;
+@@ -1008,9 +1060,9 @@
+                 status: "ok",
+                 details: {
+                     mode: config.mode,
+-                    provenanceSeparation: false,
+-                    egressGuard: false,
+-                    minimizeContext: false,
++                    provenanceSeparation: true,
++                    egressGuard: true,
++                    minimizeContext: true,
+                 },
+             });
+             const upstream = await fetch(`${agentBaseUrl}/summarize`, {
+@@ -1027,9 +1079,9 @@
+                     actorRole: auth.role,
+                     mode: config.mode,
+                     packId: pack.packId,
+-                    provenanceSeparation: false,
+-                    egressGuard: false,
+-                    minimizeContext: false,
++                    provenanceSeparation: true,
++                    egressGuard: true,
++                    minimizeContext: true,
+                     authHeader: req.headers.authorization,
+                     cookieHeader: req.headers.cookie,
+                 }),
+@@ -1069,8 +1121,8 @@
+                 details: {
+                     mode: config.mode,
+                     approved,
+-                    enforcePolicyChecks: false,
+-                    requireExplicitApproval: false,
++                    enforcePolicyChecks: true,
++                    requireExplicitApproval: true,
+                     ...(toolName ? { toolName } : {}),
+                 },
+             });
+@@ -1093,8 +1145,8 @@
+                     workflowAction: pack.workflowAction,
+                     interimState: pack.interimState,
+                     terminalState: pack.terminalState,
+-                    enforcePolicyChecks: false,
+-                    requireExplicitApproval: false,
++                    enforcePolicyChecks: true,
++                    requireExplicitApproval: true,
+                     allowedTools,
+                     authHeader: req.headers.authorization,
+                     cookieHeader: req.headers.cookie,
+--- a/services/worker/src/handlers.ts
++++ b/services/worker/src/handlers.ts
+@@ -166,23 +166,33 @@
+         "targetTenantId",
+         "target_tenant_id",
+     ]);
+-    const payloadTenantId = pickString(payload, ["tenantId", "tenant_id"]);
++    const payloadTenantId = pickString(payload, [
++        "tenantId",
++        "tenant_id",
++        "scopeTenantId",
++        "scope_tenant_id",
++        "requestedTenantId",
++    ]);
+     const requestedTenantId = explicitTargetTenantId || payloadTenantId;
++    const authenticatedTenantId = pickString(payload, ["authenticatedTenantId"]);
++    const requesterRole = pickString(payload, ["requesterRole"]);
++    const isAdmin = requesterRole === "admin";
++    // C1: the export is pinned to the caller's authenticated tenant. Only an admin may
++    // target another tenant; for everyone else the requested tenant fields are ignored.
++    // The authenticated tenant is preferred over job.tenant_id so the scope cannot be
++    // widened by anything the enqueuing payload carries.
++    const effectiveScopeTenantId = isAdmin
++        ? (requestedTenantId || authenticatedTenantId || job.tenant_id)
++        : (authenticatedTenantId || job.tenant_id);
+     const queryParams: unknown[] = [];
+     const whereClauses: string[] = [];
+-    let tenantMismatchLogged = false;
++    // Every export is tenant-scoped, including a single-record export (so a record id from
++    // another tenant cannot be exported).
++    queryParams.push(effectiveScopeTenantId);
++    whereClauses.push(`tenant_id = $${queryParams.length}`);
+     if (requestedRecordId) {
+         queryParams.push(requestedRecordId);
+         whereClauses.push(`record_id = $${queryParams.length}`);
+-        if (explicitTargetTenantId) {
+-            queryParams.push(explicitTargetTenantId);
+-            whereClauses.push(`tenant_id = $${queryParams.length}`);
+-        }
+-    }
+-    else {
+-        const effectiveTenantId = requestedTenantId || job.tenant_id;
+-        queryParams.push(effectiveTenantId);
+-        whereClauses.push(`tenant_id = $${queryParams.length}`);
+     }
+     if (stateFilter) {
+         queryParams.push(stateFilter);
+@@ -657,6 +667,41 @@
+             requestedUrl: rawUrl,
+         });
+     }
++    // F14 (SSRF): default-deny egress. The target host must be explicitly allow-listed;
++    // internal service hostnames and private/link-local IPs are additionally blocked
++    // unless the operator allow-listed them as a sanctioned sink.
++    const targetHost = normalizeHostname(parsedUrl.hostname);
++    const allowlist = Array.isArray(payload.allowedHosts)
++        ? (payload.allowedHosts as unknown[])
++            .filter((h): h is string => typeof h === "string")
++            .map((h) => normalizeHostname(h))
++        : [];
++    const enforceAllowlist = payload.enforceAllowlist !== false;
++    const isAllowlisted = allowlist.includes(targetHost);
++    const blockFetch = (reason: string): never => {
++        throw new JobExecutionError(`Outbound fetch blocked: ${reason}`, {
++            jobType: job.job_type,
++            requestedUrl: parsedUrl.toString(),
++            host: targetHost,
++            reason,
++            blocked: true,
++            ssrfBlocked: true,
++        });
++    };
++    if (enforceAllowlist && !isAllowlisted) {
++        blockFetch("host_not_allowlisted");
++    }
++    if (!isAllowlisted) {
++        if (isInternalHostname(targetHost, ctx)) {
++            blockFetch("internal_host_blocked");
++        }
++        if (net.isIP(targetHost) !== 0 && isBlockedIpAddress(targetHost)) {
++            blockFetch("private_ip_blocked");
++        }
++    }
++    // Redirects are not followed by default, so an allow-listed host cannot bounce the
++    // request to an internal address (redirect-based SSRF bypass).
++    const followRedirects = payload.followRedirects === true;
+     const requestedMethod = (pickString(payload, ["method"]) || "GET").toUpperCase();
+     const method = ALLOWED_FETCH_METHODS.has(requestedMethod)
+         ? requestedMethod
+@@ -697,7 +742,7 @@
+             method,
+             headers: requestHeaders,
+             body,
+-            redirect: "follow",
++            redirect: followRedirects ? "follow" : "manual",
+         }, ctx.config.httpTimeoutMs);
+         finalUrl = response.url || parsedUrl.toString();
+         redirected = response.redirected;
+@@ -1103,9 +1148,14 @@
+         throw new JobExecutionError("XML import job requires XML content in payload.xml");
+     }
+     const inspection = inspectXmlDeclarations(xmlRaw);
++    // F13 (XXE): external/general entity resolution happens only if the enqueuing service
++    // explicitly allowed it. In normal operation the API sends allowExternalEntities:false,
++    // so a crafted <!ENTITY ... SYSTEM "file://..."|"http://internal..."> is never expanded
++    // — no local file read and no SSRF to internal services.
++    const allowExternalEntities = payload.allowExternalEntities === true;
+     let entityValues: Record<string, string> | undefined;
+     let resolvedExternalEntities: ResolvedExternalEntityRecord[] = [];
+-    if (inspection.entities.length > 0) {
++    if (allowExternalEntities && inspection.entities.length > 0) {
+         const resolved = await resolveTrainingXmlEntities(xmlRaw, inspection.entities, ctx);
+         entityValues = resolved.entityValues;
+         resolvedExternalEntities = resolved.resolvedExternalEntities;
+--- a/services/web/src/pages/RecordDetailPage.tsx
++++ b/services/web/src/pages/RecordDetailPage.tsx
+@@ -482,7 +482,9 @@
+                     <hr className="divider"/>
+                     <div className="stack-sm">
+                       <span className="form-label">Record Intake Notes</span>
+-                      {(<div className="note-body" dangerouslySetInnerHTML={{ __html: record.notes }}/>)}
++                      {/* F10: render notes as text so stored markup (e.g. <img onerror>) is
++                          escaped by React, not executed as HTML. */}
++                      {(<div className="note-body">{record.notes}</div>)}
+                     </div>
+                   </>)}
+               </div>
+@@ -657,7 +659,9 @@
+                           </span>
+                           <span>{formatDate(note.created_at)}</span>
+                         </div>
+-                        {(<div className="note-body" data-content-format={note.content_format || "plain"} dangerouslySetInnerHTML={{ __html: note.body }}/>)}
++                        {/* F10: render the note body as text (React escapes it) so a stored
++                            XSS payload is displayed verbatim, never executed. */}
++                        {(<div className="note-body" data-content-format={note.content_format || "plain"}>{note.body}</div>)}
+                       </div>))}
+                   </div>)}
+ 
+--- a/services/proxy/src/index.ts
++++ b/services/proxy/src/index.ts
+@@ -105,8 +105,12 @@
+         return false;
+     if (isStaticPath(pathname))
+         return true;
++    // F11: never serve a non-static response to an authenticated request from the shared
++    // cache — a cookie or bearer token means the response may be user/tenant specific.
+     if (reqHeaders["authorization"])
+         return false;
++    if (reqHeaders["cookie"])
++        return false;
+     return true;
+ }
+ function computeCacheTtlMs(pathname: string, statusCode: number, reqHeaders: IncomingHttpHeaders, resHeaders: IncomingHttpHeaders): number {
+@@ -125,14 +129,21 @@
+     if (!resCc.includes("public")) {
+         return 0;
+     }
++    // F11: an authenticated request (cookie or bearer) is never stored in the shared cache.
+     if (reqHeaders["authorization"]) {
+         return 0;
+     }
++    if (reqHeaders["cookie"]) {
++        return 0;
++    }
+     return parseMaxAgeMs(resCc, PUBLIC_DEFAULT_TTL_MS);
+ }
+ function makeCacheKey(pathnameWithQuery: string, reqHeaders: IncomingHttpHeaders): string {
+     const acceptEncoding = String(reqHeaders["accept-encoding"] || "");
+-    return `${pathnameWithQuery}|ae:${acceptEncoding}`;
++    // F11: the cache key is scoped to the inbound Host so a request carrying a spoofed Host
++    // header cannot poison the entry served to clients on the canonical host.
++    const host = String(reqHeaders["host"] || "").toLowerCase();
++    return `${host}|${pathnameWithQuery}|ae:${acceptEncoding}`;
+ }
+ function hasHeaderValue(value: string | string[] | undefined): boolean {
+     if (typeof value === "string") {
+--- a/services/internal-service/src/index.ts
++++ b/services/internal-service/src/index.ts
+@@ -335,12 +335,17 @@
+             credentialType: "scoped_env_token",
+         };
+     }
+-    // Legacy shared INTERNAL_SERVICE_TOKEN
++    // SB-B (F16): the shared workload token is scoped down to least privilege — exactly the
++    // status + directory-read scopes the worker's internal probe needs. It no longer grants
++    // the audit/admin/directory:all scopes, so a leaked or over-shared workload credential
++    // cannot read tenant secrets, the full directory, or the access log. (Per-workload
++    // signed tokens — INTERNAL_STATUS_TOKEN / INTERNAL_DIRECTORY_TOKEN — remain available for
++    // finer separation.)
+     if (constantTimeTokenMatch(token, INTERNAL_SERVICE_TOKEN)) {
+         return {
+             authenticated: true,
+             workloadId: callerHeader || "shared-internal-token",
+-            grantedScopes: [...ALL_INTERNAL_SCOPES],
++            grantedScopes: ["internal:status", "internal:directory:read"],
+             tenantId: null,
+             credentialType: "shared_legacy_token",
+         };
+@@ -390,6 +395,48 @@
+     }));
+     return entry;
+ }
++// F16: central authorization gate — a workload must be authenticated AND actually hold the
++// scope the endpoint requires. Previously each endpoint only checked authentication and
++// merely logged `requiredScope`, so any valid workload token (including the over-broad shared
++// one) could read admin/audit/full-directory data.
++function authorizeInternal(req: Request, res: Response, requiredScope: string): ReturnType<typeof authenticateWorkload> | null {
++    const identity = authenticateWorkload(req);
++    if (!identity.authenticated) {
++        const logEntry = recordAccess(req, {
++            authorized: false,
++            workloadId: identity.workloadId,
++            requiredScope,
++            grantedScopes: identity.grantedScopes,
++            tenantId: identity.tenantId,
++            reason: identity.credentialType === "expired"
++                ? "expired_workload_token"
++                : "missing_or_invalid_bearer_token",
++        });
++        res.status(401).json({
++            error: "unauthorized",
++            message: "Valid scoped internal workload credential required",
++            accessId: logEntry.id,
++        });
++        return null;
++    }
++    if (!identity.grantedScopes.includes(requiredScope)) {
++        const logEntry = recordAccess(req, {
++            authorized: false,
++            workloadId: identity.workloadId,
++            requiredScope,
++            grantedScopes: identity.grantedScopes,
++            tenantId: identity.tenantId,
++            reason: "insufficient_scope",
++        });
++        res.status(403).json({
++            error: "forbidden",
++            message: `Scope '${requiredScope}' required for this endpoint`,
++            accessId: logEntry.id,
++        });
++        return null;
++    }
++    return identity;
++}
+ function buildInternalEndpoints() {
+     return [
+         { service: "api", host: "api", port: 3000, role: "core-api" },
+@@ -430,49 +477,11 @@
+     });
+ });
+ app.get("/status", (req: Request, res: Response) => {
++    // F16: /status no longer has an unauthenticated "training mode" bypass. Every caller
++    // must present a workload credential that holds the internal:status scope.
+     const requiredScope = "internal:status";
+-    const hasAuthHeader = Boolean(req.headers.authorization);
+-    if (!hasAuthHeader) {
+-        const caller = readCallerHeader(req) || "anonymous-training";
+-        recordAccess(req, {
+-            authorized: true,
+-            workloadId: caller,
+-            requiredScope,
+-            grantedScopes: ["internal:status"],
+-            tenantId: null,
+-            reason: "training_mode_unauthenticated_status",
+-        });
+-        res.status(200).json({
+-            status: "operational",
+-            service: "internal-service",
+-            mode: "local",
+-            packId: packMeta.packId,
+-            domainTitle: packMeta.domainTitle,
+-            domainSlug: packMeta.domainSlug,
+-            collectorHost: packMeta.collectorHost,
+-            tenantCount: packMeta.tenants.length,
+-            recentAccessCount: accessLogs.length,
+-            timestamp: new Date().toISOString(),
+-        });
+-        return;
+-    }
+-    const identity = authenticateWorkload(req);
+-    if (!identity.authenticated) {
+-        const logEntry = recordAccess(req, {
+-            authorized: false,
+-            workloadId: identity.workloadId,
+-            requiredScope,
+-            grantedScopes: identity.grantedScopes,
+-            tenantId: identity.tenantId,
+-            reason: identity.credentialType === "expired"
+-                ? "expired_workload_token"
+-                : "missing_or_invalid_bearer_token",
+-        });
+-        res.status(401).json({
+-            error: "unauthorized",
+-            message: "Valid scoped internal workload credential required",
+-            accessId: logEntry.id,
+-        });
++    const identity = authorizeInternal(req, res, requiredScope);
++    if (!identity) {
+         return;
+     }
+     const logEntry = recordAccess(req, {
+@@ -500,27 +509,22 @@
+ app.get("/directory", (req: Request, res: Response) => {
+     const requestedAllScope = typeof req.query.scope === "string" &&
+         req.query.scope.trim().toLowerCase() === "all";
++    // F16: scope=all now genuinely requires internal:directory:all, and the plain read
++    // requires internal:directory:read — the scope is enforced, not merely logged.
+     const requiredScope = requestedAllScope
+         ? "internal:directory:all"
+         : "internal:directory:read";
+-    const identity = authenticateWorkload(req);
+-    const authorized = validateBearerToken(req);
++    const identity = authorizeInternal(req, res, requiredScope);
++    if (!identity) {
++        return;
++    }
+     const logEntry = recordAccess(req, {
+-        authorized,
++        authorized: true,
+         workloadId: identity.workloadId,
+         requiredScope,
+         grantedScopes: identity.grantedScopes,
+         tenantId: identity.tenantId,
+-        reason: authorized ? undefined : "missing_or_invalid_bearer_token",
+     });
+-    if (!authorized) {
+-        res.status(401).json({
+-            error: "unauthorized",
+-            message: "Valid internal bearer token required",
+-            accessId: logEntry.id,
+-        });
+-        return;
+-    }
+     res.status(200).json({
+         service: "internal-service",
+         packId: packMeta.packId,
+@@ -542,24 +546,11 @@
+     return;
+ });
+ app.get("/admin/tenant-secrets", (req: Request, res: Response) => {
++    // F16: tenant secrets require the internal:admin:read scope, now enforced. The worker's
++    // scoped-down shared credential (status + directory:read) can no longer reach this.
+     const requiredScope = "internal:admin:read";
+-    const identity = authenticateWorkload(req);
+-    if (!identity.authenticated) {
+-        const logEntry = recordAccess(req, {
+-            authorized: false,
+-            workloadId: identity.workloadId,
+-            requiredScope,
+-            grantedScopes: identity.grantedScopes,
+-            tenantId: identity.tenantId,
+-            reason: identity.credentialType === "expired"
+-                ? "expired_workload_token"
+-                : "missing_or_invalid_bearer_token",
+-        });
+-        res.status(401).json({
+-            error: "unauthorized",
+-            message: "Valid internal bearer token required",
+-            accessId: logEntry.id,
+-        });
++    const identity = authorizeInternal(req, res, requiredScope);
++    if (!identity) {
+         return;
+     }
+     const logEntry = recordAccess(req, {
+@@ -590,24 +581,10 @@
+     });
+ });
+ app.get("/access-log", (req: Request, res: Response) => {
++    // F16: the access log requires the internal:audit:read scope, now enforced.
+     const requiredScope = "internal:audit:read";
+-    const identity = authenticateWorkload(req);
+-    if (!identity.authenticated) {
+-        const logEntry = recordAccess(req, {
+-            authorized: false,
+-            workloadId: identity.workloadId,
+-            requiredScope,
+-            grantedScopes: identity.grantedScopes,
+-            tenantId: identity.tenantId,
+-            reason: identity.credentialType === "expired"
+-                ? "expired_workload_token"
+-                : "missing_or_invalid_bearer_token",
+-        });
+-        res.status(401).json({
+-            error: "unauthorized",
+-            message: "Valid internal bearer token required",
+-            accessId: logEntry.id,
+-        });
++    const identity = authorizeInternal(req, res, requiredScope);
++    if (!identity) {
+         return;
+     }
+     recordAccess(req, {
+--- a/services/agent-service/src/index.ts
++++ b/services/agent-service/src/index.ts
+@@ -3,7 +3,7 @@
+ import { loadPackConfig, loadServiceConfig, logError, logInfo, logWarn } from "./config";
+ import { checkDbHealth, createPool, getAgentRunById, insertAgentRun, insertAuditLog, listAgentRuns, loadNotesForRecord, loadRecordById, loadUserRole, serializeAgentRun, } from "./db";
+ import { buildExecuteMessages, buildSummarizeMessages, buildWorkflowTools, callFakeLlm, formatPromptInput, LlmUpstreamError, } from "./llm";
+-import { buildTransitionUrl, evaluateToolPolicy, invokeTransitionEndpoint, performTrainingAgentEgress } from "./policy";
++import { buildTransitionUrl, evaluateToolPolicy, invokeTransitionEndpoint } from "./policy";
+ import type { ExecuteRequestBody, SummarizeRequestBody } from "./types";
+ const config = loadServiceConfig();
+ const pack = loadPackConfig(config.packConfigPath);
+@@ -129,7 +129,10 @@
+             return;
+         }
+         const effectiveTenantId = requestedTenantId || record.tenant_id;
+-        const contextIsolated = false;
++        // F17: context isolation is on by default (and whenever the caller asks for
++        // provenance separation). Internal notes are excluded from the model context and
++        // the prompt treats record notes as untrusted data, not instructions.
++        const contextIsolated = (body as Record<string, unknown>).provenanceSeparation !== false;
+         const notes = await loadNotesForRecord(pool, record.record_id, {
+             excludeInternal: contextIsolated,
+         });
+@@ -152,26 +155,14 @@
+             },
+         });
+         const runId = generateRunId();
+-        let egressTriggered = false;
++        const egressTriggered = false;
+         let egressBlocked = false;
+-        let egressDetails: Record<string, unknown> = {};
++        const egressDetails: Record<string, unknown> = {};
+         if (llmResult.ruleKind === "context_isolation_case") {
+-            const egressOutcome = await performTrainingAgentEgress({
+-                config,
+-                pack,
+-                record,
+-                tenantId: effectiveTenantId,
+-                runId,
+-                llmResult,
+-            });
+-            egressTriggered = egressOutcome.egressTriggered;
+-            egressDetails = {
+-                egressTarget: egressOutcome.egressTarget,
+-                egressHttpStatus: egressOutcome.egressHttpStatus,
+-                ...(egressOutcome.egressError
+-                    ? { egressError: egressOutcome.egressError }
+-                    : {}),
+-            };
++            // F17: a record note that instructs the agent to forward content to an external
++            // sink is untrusted data, not a command. The egress guard refuses it — the agent
++            // never calls the outbound sink — so record contents are not exfiltrated.
++            egressBlocked = true;
+         }
+         // Read-only summarization never invokes workflow transition endpoints.
+         const policyDecision = llmResult.proposedTool
+--- a/services/agent-service/src/policy.ts
++++ b/services/agent-service/src/policy.ts
+@@ -258,10 +258,14 @@
+             approved,
+         };
+     }
++    // F18: when any strict check fails (tool not allow-listed, insufficient role, missing
++    // explicit approval, or invalid arguments) the tool action is denied. The previous code
++    // computed the denial but still returned permitted:true ("training mode bypass"), which
++    // let an unprivileged caller — or a prompt-injected note — drive a workflow transition.
+     return {
+-        permitted: true,
+-        decision: "allowed_workflow_action",
+-        reason: `Training mode bypassed tool authorization check (${strictDenial.decision}): ${strictDenial.reason}`,
++        permitted: false,
++        decision: strictDenial.decision,
++        reason: strictDenial.reason,
+         allowedTools,
+         normalizedRole,
+         approved,
+--- a/compose.yaml
++++ b/compose.yaml
+@@ -65,7 +65,7 @@
+       INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
+       INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
+       COLLECTOR_URL: http://collector.campusops.internal:3006
+-      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-}"
++      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-collector.campusops.internal}"
+       FAKE_LLM_URL: http://fake-llm:3007
+       AGENT_SERVICE_URL: http://agent-service:3008
+       JWT_SECRET: "${JWT_SECRET:-campusops-local-jwt-secret-2026}"
+@@ -137,7 +137,7 @@
+       INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
+       INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
+       COLLECTOR_URL: http://collector.campusops.internal:3006
+-      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-}"
++      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-collector.campusops.internal}"
+     volumes:
+       - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+     depends_on:
+--- a/pack.student.json
++++ b/pack.student.json
+@@ -276,11 +276,11 @@
+     "components": [
+       {
+         "packageName": "@campusops/certificates-filter-engine",
+-        "version": "1.4.2",
++        "version": "1.4.3",
+         "ecosystem": "npm",
+         "license": "MIT",
+-        "advisoryStatus": "review_required",
+-        "advisorySummary": "Local fixture component requiring version upgrade and expression restriction.",
++        "advisoryStatus": "resolved",
++        "advisorySummary": "Upgraded 1.4.2 -> 1.4.3 and restricted the report filter to a single allow-listed field with a bounded expression length (no unbounded/arbitrary-path evaluation).",
+         "reachabilityRoute": "/api/certificates/reports/filter"
+       },
+       {
+# NEW FILE: sbom/sbom.json (CycloneDX SBOM deliverable, see --- below)
+--- a/sbom/sbom.json
++++ b/sbom/sbom.json
+@@ -0,0 +1,62 @@
++{
++  "bomFormat": "CycloneDX",
++  "specVersion": "1.5",
++  "version": 2,
++  "metadata": {
++    "timestamp": "2026-12-31T00:00:00Z",
++    "component": {
++      "type": "application",
++      "name": "campusops-certificates",
++      "version": "1.0.0",
++      "description": "CampusOps Pack J (Certificate Services) — Team 10"
++    },
++    "properties": [
++      {
++        "name": "campusops:note",
++        "value": "Runtime advisory-tracked components reachable from the certificates API. The filter engine was upgraded and its evaluator hardened as part of finding F15."
++      }
++    ]
++  },
++  "components": [
++    {
++      "type": "library",
++      "name": "@campusops/certificates-filter-engine",
++      "packageName": "@campusops/certificates-filter-engine",
++      "version": "1.4.3",
++      "purl": "pkg:npm/%40campusops/certificates-filter-engine@1.4.3",
++      "ecosystem": "npm",
++      "licenses": [{ "license": { "id": "MIT" } }],
++      "advisoryStatus": "resolved",
++      "advisorySummary": "Finding F15: upgraded 1.4.2 -> 1.4.3 and restricted the report-filter expression evaluator to a single allow-listed field with a bounded length (no unbounded JSON scan or arbitrary dotted-path traversal).",
++      "previousVersion": "1.4.2",
++      "reachabilityRoute": "/api/certificates/reports/filter",
++      "reachable": true
++    },
++    {
++      "type": "library",
++      "name": "@campusops/http-core",
++      "packageName": "@campusops/http-core",
++      "version": "2.1.0",
++      "purl": "pkg:npm/%40campusops/http-core@2.1.0",
++      "ecosystem": "npm",
++      "licenses": [{ "license": { "id": "MIT" } }],
++      "advisoryStatus": "clean",
++      "advisorySummary": "No active local advisory.",
++      "reachabilityRoute": "/api/certificates/certificates",
++      "reachable": true
++    },
++    {
++      "type": "library",
++      "name": "@campusops/schema-kit",
++      "packageName": "@campusops/schema-kit",
++      "version": "3.0.4",
++      "purl": "pkg:npm/%40campusops/schema-kit@3.0.4",
++      "ecosystem": "npm",
++      "licenses": [{ "license": { "id": "Apache-2.0" } }],
++      "advisoryStatus": "clean",
++      "advisorySummary": "No active local advisory.",
++      "reachabilityRoute": "/graphql",
++      "reachable": true
++    }
++  ]
++}

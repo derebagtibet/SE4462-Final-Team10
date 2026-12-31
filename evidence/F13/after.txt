@@ -1,0 +1,5 @@
+# F13 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F13/POS] benign XML import completes — status=completed note="hello"
+PASS [F13/NEG] XML external entities not resolved (no SSRF/file read) — status=completed resolvedNote="&x;&y;"

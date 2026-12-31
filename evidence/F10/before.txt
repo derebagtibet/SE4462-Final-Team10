@@ -1,0 +1,6 @@
+# F10 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F10/POS] note create/persist still works — status=201
+FAIL [F10/NEG] note/record bodies not rendered via dangerouslySetInnerHTML — dangerousHtmlPresent=true
+  - [F10/NEG] note/record bodies not rendered via dangerouslySetInnerHTML — dangerousHtmlPresent=true

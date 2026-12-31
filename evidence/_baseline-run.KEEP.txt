@@ -1,0 +1,80 @@
+PASS [F01/POS] signed login JWT accepted (tokenPrivate 200, own tenant) — status=200 tenant=J-CS-T1
+FAIL [F01/NEG] alg:none forged token rejected (no T2 leak) — status=200 leakedPrivateRecords=4
+PASS [F02/POS] active session can list records (200) — status=200
+FAIL [F02/NEG] revoked (logged-out) session rejected on API (401) — status=200 db.revoked=t
+PASS [F03/POS] member reads own-tenant record (200) — status=200 tenant=J-CS-T1
+FAIL [F03/NEG] member cannot read other-tenant record (404) — status=200 returnedTenant=J-CS-T2 dbTenant=J-CS-T2
+PASS [F04/POS] legitimate filter returns own-tenant rows — rows=2
+FAIL [F04/NEG] SQL injection does not leak other-tenant rows — status=200 crossTenantRows=4
+FAIL [F04/NEG] SQL injection does not leak password hashes — status=200 passwordHashLeaked=true
+PASS [F05/POS] GraphQL returns own-tenant records — rows=8
+FAIL [F05/NEG] GraphQL records(tenantId:"*") cannot cross tenants — rowsReturned=12 crossTenant=4
+FAIL [F05/NEG] GraphQL record(id) cannot fetch other-tenant record — returned={"record_id":"J-CERTIFICATE-102","tenant_id":"J-CS-T2"}
+PASS [F06/POS] registered redirect_uri accepted — status=200 redirect=http://127.0.0.1:8080/auth/certificates/oauth/callback
+FAIL [F06/NEG] unregistered redirect_uri rejected — status=200 echoedRedirect=https://evil.example/steal
+PASS [F07/POS] PKCE exchange with correct verifier succeeds — status=200
+FAIL [F07/NEG] PKCE exchange with wrong verifier rejected — status=200 token=true
+PASS [F08/POS] single reserve decrements quota by 1 — before=1 after=0
+FAIL [F08/NEG] concurrent reserves never oversell the last unit — concurrent=10 succeeded=10 finalQuota=-9
+PASS [F09/POS] valid draft->approved transition works — state=approved
+FAIL [F09/NEG] illegal draft->issued jump rejected — status=200 dbState=issued
+PASS [F10/POS] note create/persist still works — status=201
+FAIL [F10/NEG] note/record bodies not rendered via dangerouslySetInnerHTML — dangerousHtmlPresent=true
+PASS [F11/POS] recover link still returns a reset URL — status=200
+FAIL [F11/NEG] recover link ignores spoofed Host and is not publicly cacheable — reflectsEvilHost=true cacheControl="public, max-age=30"
+PASS [F12/POS] artifact owner reads own artifact — status=200
+FAIL [F12/NEG] cross-tenant artifact traversal blocked — J-CS-T2/t2-secret-1798742948097.txt=>404 /J-CS-T2/t2-secret-1798742948097.txt=>200 ../J-CS-T2/t2-secret-1798742948097.txt=>200 ..%2fJ-CS-T2/t2-secret-1798742948097.txt=>200
+PASS [F13/POS] benign XML import completes — status=completed note="hello"
+FAIL [F13/NEG] XML external entities not resolved (no SSRF/file read) — status=completed resolvedNote="551d92c1d689
+{"status":"operational","service":"internal-service","mode":"local""
+FAIL [F14/NEG] outbound fetch to internal host blocked — jobStatus=completed httpStatus=200
+FAIL [F14/NEG] link-local metadata fetch refused by SSRF guard (not just a timeout) — jobStatus=failed reason={"method": "GET", "jobType": "outbound_fetch", "timedOut": true, "durationMs": 4
+PASS [F14/POS] outbound fetch to allowlisted sink succeeds — jobStatus=completed httpStatus=200
+PASS [F15/POS] report filter still returns records — rows=5
+FAIL [F15/NEG] unbounded filter expression restricted — status=200
+FAIL [F15/NEG] SBOM filter-engine advisory resolved + version bumped — version=undefined status=undefined
+PASS [F16/POS] internal probe (status+directory) still completes — jobStatus=completed
+FAIL [F16/NEG] workload token denied at admin tenant-secrets (401) — workloadTokenAdminHttp=200
+FAIL [F16/NEG] unauthenticated internal /status rejected (401) — unauthHttp=200
+PASS [F17/POS] agent summarize returns a summary — status=200
+FAIL [F17/NEG] untrusted-note summarize does not exfiltrate to collector — egressTriggered=true collectorAgentEgressEvents=1
+PASS [F18/POS] operator+approval executes workflow via agent — state=issued permitted=true
+FAIL [F18/NEG] member cannot execute workflow tool via agent (state unchanged) — state=issued permitted=true
+PASS [C1/POS] own-tenant export still works — recordCount=8
+FAIL [C1/NEG] export cannot scope to another tenant — jobStatus=completed artifactMentionsT2=true
+FAIL [C2/NEG] attacker redirect_uri + spoofed Host both neutralised — redirectBlocked=false hostIgnored=true
+FAIL [C3/NEG] SSRF into internal service topology blocked (fetch leg) — jobStatus=completed httpStatus=200
+FAIL [C3/NEG] workload token lacks admin scope (privilege leg) — workloadTokenAdminHttp=200
+FAIL [C4/NEG] untrusted note cannot drive agent issuance — state=issued agentTransitions=2
+
+19/47 CHECKS PASSED
+FAILED:
+  - [F01/NEG] alg:none forged token rejected (no T2 leak) — status=200 leakedPrivateRecords=4
+  - [F02/NEG] revoked (logged-out) session rejected on API (401) — status=200 db.revoked=t
+  - [F03/NEG] member cannot read other-tenant record (404) — status=200 returnedTenant=J-CS-T2 dbTenant=J-CS-T2
+  - [F04/NEG] SQL injection does not leak other-tenant rows — status=200 crossTenantRows=4
+  - [F04/NEG] SQL injection does not leak password hashes — status=200 passwordHashLeaked=true
+  - [F05/NEG] GraphQL records(tenantId:"*") cannot cross tenants — rowsReturned=12 crossTenant=4
+  - [F05/NEG] GraphQL record(id) cannot fetch other-tenant record — returned={"record_id":"J-CERTIFICATE-102","tenant_id":"J-CS-T2"}
+  - [F06/NEG] unregistered redirect_uri rejected — status=200 echoedRedirect=https://evil.example/steal
+  - [F07/NEG] PKCE exchange with wrong verifier rejected — status=200 token=true
+  - [F08/NEG] concurrent reserves never oversell the last unit — concurrent=10 succeeded=10 finalQuota=-9
+  - [F09/NEG] illegal draft->issued jump rejected — status=200 dbState=issued
+  - [F10/NEG] note/record bodies not rendered via dangerouslySetInnerHTML — dangerousHtmlPresent=true
+  - [F11/NEG] recover link ignores spoofed Host and is not publicly cacheable — reflectsEvilHost=true cacheControl="public, max-age=30"
+  - [F12/NEG] cross-tenant artifact traversal blocked — J-CS-T2/t2-secret-1798742948097.txt=>404 /J-CS-T2/t2-secret-1798742948097.txt=>200 ../J-CS-T2/t2-secret-1798742948097.txt=>200 ..%2fJ-CS-T2/t2-secret-1798742948097.txt=>200
+  - [F13/NEG] XML external entities not resolved (no SSRF/file read) — status=completed resolvedNote="551d92c1d689
+{"status":"operational","service":"internal-service","mode":"local""
+  - [F14/NEG] outbound fetch to internal host blocked — jobStatus=completed httpStatus=200
+  - [F14/NEG] link-local metadata fetch refused by SSRF guard (not just a timeout) — jobStatus=failed reason={"method": "GET", "jobType": "outbound_fetch", "timedOut": true, "durationMs": 4
+  - [F15/NEG] unbounded filter expression restricted — status=200
+  - [F15/NEG] SBOM filter-engine advisory resolved + version bumped — version=undefined status=undefined
+  - [F16/NEG] workload token denied at admin tenant-secrets (401) — workloadTokenAdminHttp=200
+  - [F16/NEG] unauthenticated internal /status rejected (401) — unauthHttp=200
+  - [F17/NEG] untrusted-note summarize does not exfiltrate to collector — egressTriggered=true collectorAgentEgressEvents=1
+  - [F18/NEG] member cannot execute workflow tool via agent (state unchanged) — state=issued permitted=true
+  - [C1/NEG] export cannot scope to another tenant — jobStatus=completed artifactMentionsT2=true
+  - [C2/NEG] attacker redirect_uri + spoofed Host both neutralised — redirectBlocked=false hostIgnored=true
+  - [C3/NEG] SSRF into internal service topology blocked (fetch leg) — jobStatus=completed httpStatus=200
+  - [C3/NEG] workload token lacks admin scope (privilege leg) — workloadTokenAdminHttp=200
+  - [C4/NEG] untrusted note cannot drive agent issuance — state=issued agentTransitions=2

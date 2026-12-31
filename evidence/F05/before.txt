@@ -1,0 +1,8 @@
+# F05 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F05/POS] GraphQL returns own-tenant records — rows=8
+FAIL [F05/NEG] GraphQL records(tenantId:"*") cannot cross tenants — rowsReturned=12 crossTenant=4
+FAIL [F05/NEG] GraphQL record(id) cannot fetch other-tenant record — returned={"record_id":"J-CERTIFICATE-102","tenant_id":"J-CS-T2"}
+  - [F05/NEG] GraphQL records(tenantId:"*") cannot cross tenants — rowsReturned=12 crossTenant=4
+  - [F05/NEG] GraphQL record(id) cannot fetch other-tenant record — returned={"record_id":"J-CERTIFICATE-102","tenant_id":"J-CS-T2"}

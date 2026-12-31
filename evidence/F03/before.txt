@@ -1,0 +1,6 @@
+# F03 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F03/POS] member reads own-tenant record (200) — status=200 tenant=J-CS-T1
+FAIL [F03/NEG] member cannot read other-tenant record (404) — status=200 returnedTenant=J-CS-T2 dbTenant=J-CS-T2
+  - [F03/NEG] member cannot read other-tenant record (404) — status=200 returnedTenant=J-CS-T2 dbTenant=J-CS-T2

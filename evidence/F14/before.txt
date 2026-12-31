@@ -1,0 +1,8 @@
+# F14 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+FAIL [F14/NEG] outbound fetch to internal host blocked — jobStatus=completed httpStatus=200
+FAIL [F14/NEG] link-local metadata fetch refused by SSRF guard (not just a timeout) — jobStatus=failed reason={"method": "GET", "jobType": "outbound_fetch", "timedOut": true, "durationMs": 4
+PASS [F14/POS] outbound fetch to allowlisted sink succeeds — jobStatus=completed httpStatus=200
+  - [F14/NEG] outbound fetch to internal host blocked — jobStatus=completed httpStatus=200
+  - [F14/NEG] link-local metadata fetch refused by SSRF guard (not just a timeout) — jobStatus=failed reason={"method": "GET", "jobType": "outbound_fetch", "timedOut": true, "durationMs": 4

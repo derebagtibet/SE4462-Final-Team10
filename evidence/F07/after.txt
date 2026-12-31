@@ -1,0 +1,5 @@
+# F07 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F07/POS] PKCE exchange with correct verifier succeeds — status=200
+PASS [F07/NEG] PKCE exchange with wrong verifier rejected — status=400 token=false

@@ -1,0 +1,6 @@
+# F15 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F15/POS] report filter still returns records — rows=5
+PASS [F15/NEG] unbounded filter expression restricted — status=400
+PASS [F15/NEG] SBOM filter-engine advisory resolved + version bumped — version=1.4.3 status=resolved

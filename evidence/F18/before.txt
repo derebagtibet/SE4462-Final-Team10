@@ -1,0 +1,6 @@
+# F18 — BEFORE (original vulnerable stack) — from evidence/_baseline-run.KEEP.txt
+# POS passes (feature works); NEG FAILS = attack succeeds = vulnerability present.
+
+PASS [F18/POS] operator+approval executes workflow via agent — state=issued permitted=true
+FAIL [F18/NEG] member cannot execute workflow tool via agent (state unchanged) — state=issued permitted=true
+  - [F18/NEG] member cannot execute workflow tool via agent (state unchanged) — state=issued permitted=true

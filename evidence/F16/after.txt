@@ -1,0 +1,6 @@
+# F16 — AFTER (remediated stack) — from evidence/_remediated-run.txt
+# POS passes (feature still works); NEG passes = attack blocked (authoritative state readback inline).
+
+PASS [F16/POS] internal probe (status+directory) still completes — jobStatus=completed
+PASS [F16/NEG] workload token denied at admin tenant-secrets (401/403) — workloadTokenAdminHttp=403
+PASS [F16/NEG] unauthenticated internal /status rejected (401) — unauthHttp=401
