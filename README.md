@@ -16,10 +16,9 @@ fixed at the root cause, and protected by positive + negative regression tests.
 
 | Name | Student ID | Main responsibilities |
 |------|------------|-----------------------|
-|      |            |                       |
-|      |            |                       |
-|      |            |                       |
-|      |            |                       |
+| Yasmin Malgir | 22070006041 | Identity/Access/Session + API/OAuth/GraphQL findings (F01-F05), scenario C1, environment setup & clean-room verification |
+| Emir Ersan | 23070006057 | Client/Cache, File/XML/Fetch, SBOM findings (F10-F15), scenario C2 |
+| Tibet Derebağ | 23070006024 | OAuth/Workflow, internal & agent findings (F06-F09, F16-F18), scenarios C3-C4, initial implementation & fixes |
 
 ## How to run, reset and test
 
@@ -70,28 +69,28 @@ Status: `verified` = baseline + negative + authoritative readback captured; `tes
 
 | Case | Boundary | Short title | Owner | Status | Severity | Evidence | Fix (file) | Tests |
 |------|----------|-------------|-------|--------|----------|----------|------------|-------|
-| F01 | Identity/Access/Session | JWT alg:none forgery + token-claim trust | _(assign)_ | tested | Critical | evidence/F01/ | services/api/src/auth.ts | run-all.mjs F01 |
-| F02 | Identity/Access/Session | Revoked session still valid on API | _(assign)_ | tested | High | evidence/F02/ | services/api/src/auth.ts | run-all.mjs F02 |
-| F03 | Identity/Access/Session | IDOR cross-tenant record read | _(assign)_ | tested | High | evidence/F03/ | services/api/src/routes/records.ts | run-all.mjs F03 |
-| F04 | API/OAuth/JWT/GraphQL/Query | SQL injection in list filter | _(assign)_ | tested | Critical | evidence/F04/ | services/api/src/routes/records.ts | run-all.mjs F04 |
-| F05 | API/OAuth/JWT/GraphQL/Query | GraphQL cross-tenant query | _(assign)_ | tested | High | evidence/F05/ | services/api/src/routes/graphql.ts | run-all.mjs F05 |
-| F06 | API/OAuth/JWT/GraphQL/Query | OAuth open redirect_uri | _(assign)_ | tested | Medium | evidence/F06/ | services/api/src/auth.ts | run-all.mjs F06 |
-| F07 | API/OAuth/JWT/GraphQL/Query | OAuth code exchange w/o PKCE/binding | _(assign)_ | tested | High | evidence/F07/ | services/api/src/auth.ts | run-all.mjs F07 |
-| F08 | Workflow/Concurrency | Quota reserve TOCTOU race | _(assign)_ | tested | Medium | evidence/F08/ | services/api/src/routes/records.ts | run-all.mjs F08 |
-| F09 | Workflow/Concurrency | Workflow state-machine bypass | _(assign)_ | tested | High | evidence/F09/ | services/api/src/routes/records.ts | run-all.mjs F09 |
-| F10 | Client/HTTP/Cache | Stored XSS in record/note bodies | _(assign)_ | tested | High | evidence/F10/ | services/web/src/pages/RecordDetailPage.tsx | run-all.mjs F10 |
-| F11 | Client/HTTP/Cache | Proxy cache poisoning of recovery link | _(assign)_ | tested | High | evidence/F11/ | services/api/src/auth.ts + services/proxy/src/index.ts | run-all.mjs F11 |
-| F12 | File/XML/Fetch | Artifact path traversal (cross-tenant) | _(assign)_ | tested | High | evidence/F12/ | services/api/src/routes/operations.ts | run-all.mjs F12 |
-| F13 | File/XML/Fetch | XXE external entity resolution | _(assign)_ | tested | Critical | evidence/F13/ | services/api/src/routes/operations.ts + services/worker/src/handlers.ts | run-all.mjs F13 |
-| F14 | File/XML/Fetch | SSRF via outbound fetch | _(assign)_ | tested | High | evidence/F14/ | services/worker/src/handlers.ts + services/api/src/routes/operations.ts | run-all.mjs F14 |
-| F15 | SBOM/Workload | Outdated filter component + unbounded expression | _(assign)_ | tested | Medium | evidence/F15/ | services/api/src/routes/operations.ts + pack.student.json + sbom/ | run-all.mjs F15 |
-| F16 | SBOM/Workload | Over-broad / unauth internal workload access | _(assign)_ | tested | High | evidence/F16/ | services/internal-service/src/index.ts | run-all.mjs F16 |
-| F17 | LLM/Agent | Agent context isolation + untrusted-note egress | _(assign)_ | tested | High | evidence/F17/ | services/agent-service/src/index.ts | run-all.mjs F17 |
-| F18 | LLM/Agent | Agent tool-policy bypass executes workflow | _(assign)_ | tested | Critical | evidence/F18/ | services/agent-service/src/policy.ts | run-all.mjs F18 |
-| C1 | Scenario (data→export) | Cross-tenant record → async export | _(assign)_ | tested | High | evidence/C1/ | operations.ts + worker/handlers.ts | run-all.mjs C1 |
-| C2 | Scenario (edge chain) | Cache/Host + OAuth redirect chaining | _(assign)_ | tested | High | evidence/C2/ | auth.ts + proxy/index.ts | run-all.mjs C2 |
-| C3 | Scenario (SSRF→internal) | Outbound fetch → internal workload scope | _(assign)_ | tested | High | evidence/C3/ | worker/handlers.ts + internal-service/index.ts | run-all.mjs C3 |
-| C4 | Scenario (prompt-injection) | Untrusted note → agent tool action | _(assign)_ | tested | Critical | evidence/C4/ | agent-service/index.ts + policy.ts | run-all.mjs C4 |
+| F01 | Identity/Access/Session | JWT alg:none forgery + token-claim trust | Yasmin Malgir | tested | Critical | evidence/F01/ | services/api/src/auth.ts | run-all.mjs F01 |
+| F02 | Identity/Access/Session | Revoked session still valid on API | Yasmin Malgir | tested | High | evidence/F02/ | services/api/src/auth.ts | run-all.mjs F02 |
+| F03 | Identity/Access/Session | IDOR cross-tenant record read | Yasmin Malgir | tested | High | evidence/F03/ | services/api/src/routes/records.ts | run-all.mjs F03 |
+| F04 | API/OAuth/JWT/GraphQL/Query | SQL injection in list filter | Yasmin Malgir | tested | Critical | evidence/F04/ | services/api/src/routes/records.ts | run-all.mjs F04 |
+| F05 | API/OAuth/JWT/GraphQL/Query | GraphQL cross-tenant query | Yasmin Malgir | tested | High | evidence/F05/ | services/api/src/routes/graphql.ts | run-all.mjs F05 |
+| F06 | API/OAuth/JWT/GraphQL/Query | OAuth open redirect_uri | Tibet Derebağ | tested | Medium | evidence/F06/ | services/api/src/auth.ts | run-all.mjs F06 |
+| F07 | API/OAuth/JWT/GraphQL/Query | OAuth code exchange w/o PKCE/binding | Tibet Derebağ | tested | High | evidence/F07/ | services/api/src/auth.ts | run-all.mjs F07 |
+| F08 | Workflow/Concurrency | Quota reserve TOCTOU race | Tibet Derebağ | tested | Medium | evidence/F08/ | services/api/src/routes/records.ts | run-all.mjs F08 |
+| F09 | Workflow/Concurrency | Workflow state-machine bypass | Tibet Derebağ | tested | High | evidence/F09/ | services/api/src/routes/records.ts | run-all.mjs F09 |
+| F10 | Client/HTTP/Cache | Stored XSS in record/note bodies | Emir Ersan | tested | High | evidence/F10/ | services/web/src/pages/RecordDetailPage.tsx | run-all.mjs F10 |
+| F11 | Client/HTTP/Cache | Proxy cache poisoning of recovery link | Emir Ersan | tested | High | evidence/F11/ | services/api/src/auth.ts + services/proxy/src/index.ts | run-all.mjs F11 |
+| F12 | File/XML/Fetch | Artifact path traversal (cross-tenant) | Emir Ersan | tested | High | evidence/F12/ | services/api/src/routes/operations.ts | run-all.mjs F12 |
+| F13 | File/XML/Fetch | XXE external entity resolution | Emir Ersan | tested | Critical | evidence/F13/ | services/api/src/routes/operations.ts + services/worker/src/handlers.ts | run-all.mjs F13 |
+| F14 | File/XML/Fetch | SSRF via outbound fetch | Emir Ersan | tested | High | evidence/F14/ | services/worker/src/handlers.ts + services/api/src/routes/operations.ts | run-all.mjs F14 |
+| F15 | SBOM/Workload | Outdated filter component + unbounded expression | Emir Ersan | tested | Medium | evidence/F15/ | services/api/src/routes/operations.ts + pack.student.json + sbom/ | run-all.mjs F15 |
+| F16 | SBOM/Workload | Over-broad / unauth internal workload access | Tibet Derebağ | tested | High | evidence/F16/ | services/internal-service/src/index.ts | run-all.mjs F16 |
+| F17 | LLM/Agent | Agent context isolation + untrusted-note egress | Tibet Derebağ | tested | High | evidence/F17/ | services/agent-service/src/index.ts | run-all.mjs F17 |
+| F18 | LLM/Agent | Agent tool-policy bypass executes workflow | Tibet Derebağ | tested | Critical | evidence/F18/ | services/agent-service/src/policy.ts | run-all.mjs F18 |
+| C1 | Scenario (data→export) | Cross-tenant record → async export | Yasmin Malgir | tested | High | evidence/C1/ | operations.ts + worker/handlers.ts | run-all.mjs C1 |
+| C2 | Scenario (edge chain) | Cache/Host + OAuth redirect chaining | Emir Ersan | tested | High | evidence/C2/ | auth.ts + proxy/index.ts | run-all.mjs C2 |
+| C3 | Scenario (SSRF→internal) | Outbound fetch → internal workload scope | Tibet Derebağ | tested | High | evidence/C3/ | worker/handlers.ts + internal-service/index.ts | run-all.mjs C3 |
+| C4 | Scenario (prompt-injection) | Untrusted note → agent tool action | Tibet Derebağ | tested | Critical | evidence/C4/ | agent-service/index.ts + policy.ts | run-all.mjs C4 |
 
 ## Repository layout
 

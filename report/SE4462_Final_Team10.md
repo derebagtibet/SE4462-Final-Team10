@@ -290,4 +290,6 @@ owned in `ai-provenance/decisions.md`.
 
 | Name | Student ID | Cases owned |
 |------|------------|-------------|
-|  |  |  |
+| Yasmin Malgir | 22070006041 | F01-F05, C1 |
+| Emir Ersan | 23070006057 | F10-F15, C2 |
+| Tibet Derebağ | 23070006024 | F06-F09, F16-F18, C3, C4 |
