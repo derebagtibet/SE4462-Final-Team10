@@ -3,11 +3,11 @@
 One entry per meaningful prompt. Only facts we observed in our own local stack (127.0.0.1:8080) are
 recorded; we asked for root-cause analysis and the correct control, never for a ready-made full solution,
 and a human reviewed, applied and verified every change (AGENTS.md rule 7). The tool was Claude Code
-(Opus). Owners map to the README roster; `(assign)` is a placeholder until names are filled in.
+(Opus). Owners match the README roster (filled in).
 Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 
 <a id="F01"></a>
-## F01 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F01 — 2026-12-31 — Claude Code (Opus) — Yasmin Malgir
 
 **Context given (observed facts only):**
 - A request carrying a JWT with header {"alg":"none"} and payload {tenantId:"J-CS-T2",role:"admin"} authenticated as admin; `rejectReason` was never set in the alg:none branch of attachAuth.
@@ -23,7 +23,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F02"></a>
-## F02 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F02 — 2026-12-31 — Claude Code (Opus) — Yasmin Malgir
 
 **Context given (observed facts only):**
 - After POST /auth/logout, replaying the same session cookie still listed records; the session row had a non-null revoked_at but the API still accepted it.
@@ -39,7 +39,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F03"></a>
-## F03 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F03 — 2026-12-31 — Claude Code (Opus) — Yasmin Malgir
 
 **Context given (observed facts only):**
 - GET /api/certificates/certificates/J-CERTIFICATE-102 as member.t1 returned a J-CS-T2 record.
@@ -55,7 +55,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F04"></a>
-## F04 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F04 — 2026-12-31 — Claude Code (Opus) — Yasmin Malgir
 
 **Context given (observed facts only):**
 - ?filter=x%') UNION SELECT user_id,email,password_hash,... -- returned other tenants' users and scrypt hashes.
@@ -71,7 +71,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F05"></a>
-## F05 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F05 — 2026-12-31 — Claude Code (Opus) — Yasmin Malgir
 
 **Context given (observed facts only):**
 - GraphQL { records(tenantId:"*") } and { record(id:"J-CERTIFICATE-102") } returned cross-tenant rows for a member.
@@ -87,7 +87,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F06"></a>
-## F06 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F06 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - /oauth/authorize?redirect_uri=https://evil.example/cb returned 302 with a live code.
@@ -103,7 +103,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F07"></a>
-## F07 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F07 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - A stored auth code was redeemed at /oauth/token with a wrong code_verifier and a different client_id and still returned a token.
@@ -119,7 +119,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F08"></a>
-## F08 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F08 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - 10 parallel reserves on record 107 (quota 1) all succeeded; quota_remaining ended at -9.
@@ -135,7 +135,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F09"></a>
-## F09 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F09 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - POST transition with {toState:"issued"} on a draft record issued it, skipping approval.
@@ -151,7 +151,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F10"></a>
-## F10 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F10 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - A note body <img src=x onerror=alert(document.cookie)> executed when the record detail page rendered.
@@ -167,7 +167,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F11"></a>
-## F11 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F11 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - GET recover-link with X-Forwarded-Host: evil.example produced a reset URL on that host, served with Cache-Control: public,max-age=30; the proxy cache key omitted Host.
@@ -183,7 +183,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F12"></a>
-## F12 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F12 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - GET /artifacts with an absolute/.. storage path returned a J-CS-T2 artifact to member.t1.
@@ -199,7 +199,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F13"></a>
-## F13 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F13 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - An XML import with <!ENTITY x SYSTEM "file:///etc/hostname"> and an internal http entity placed internal data into the parsed note; the job payload had allowExternalEntities:true.
@@ -215,7 +215,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F14"></a>
-## F14 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F14 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - An outbound-fetch job to http://internal-service:3005/status and http://169.254.169.254/ completed; the worker never called its isInternalHostname/isBlockedIpAddress helpers; enforceAllowlist was false.
@@ -231,7 +231,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F15"></a>
-## F15 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F15 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - POST /reports/filter accepted an arbitrary dotted-path expression and ran JSON.stringify substring scans; pack.sbomFixture listed @campusops/certificates-filter-engine@1.4.2 as review_required.
@@ -247,7 +247,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F16"></a>
-## F16 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F16 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - GET /status returned 200 with no auth header; replaying the shared INTERNAL_SERVICE_TOKEN reached /admin/tenant-secrets; endpoints logged requiredScope but never enforced it.
@@ -263,7 +263,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F17"></a>
-## F17 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F17 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - Summarizing record 111 (its note instructs forwarding) caused the agent to POST the record to the collector sink; contextIsolated was hardcoded false.
@@ -279,7 +279,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="F18"></a>
-## F18 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## F18 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - An agent execute proposing the issue tool as member.t1 (non-operator) performed the transition; evaluateToolPolicy computed a denial then returned permitted:true ("training mode bypass").
@@ -295,7 +295,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="C1"></a>
-## C1 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## C1 — 2026-12-31 — Claude Code (Opus) — Yasmin Malgir
 
 **Context given (observed facts only):**
 - An export with scopeTenantId=J-CS-T2 as member.t1 produced an artifact containing T2 records; the api passed the scope through with enforceTenantOwnership:false and the worker honoured requestedTenantId.
@@ -311,7 +311,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="C2"></a>
-## C2 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## C2 — 2026-12-31 — Claude Code (Opus) — Emir Ersan
 
 **Context given (observed facts only):**
 - The open redirect (F06), no-PKCE exchange (F07) and host-reflected cached recover link (F11) could be chained to deliver a code/reset link to an attacker.
@@ -327,7 +327,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="C3"></a>
-## C3 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## C3 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - The SSRF fetcher (F14) could reach internal-service and, with the over-broad shared token (F16), read admin-scoped data.
@@ -343,7 +343,7 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 ---
 
 <a id="C4"></a>
-## C4 — 2026-12-31 — Claude Code (Opus) — _(assign; see README roster)_
+## C4 — 2026-12-31 — Claude Code (Opus) — Tibet Derebağ
 
 **Context given (observed facts only):**
 - A planted note on record 112 instructing issuance, run through a member-driven agent, issued the certificate via F17+F18.
@@ -357,3 +357,53 @@ Anchors `#F01`..`#C4` are linked from each `evidence/<case>/CASE.md`.
 **What we did with it:** reviewed, applied the fix ourselves, and verified against authoritative state (see `evidence/C4/`). Logged as `decisions.md` row 22.
 
 ---
+
+<a id="IV-01"></a>
+## Independent verification (Yasmin Malgir) — 2027-01-01 — Claude (separate chat session)
+
+**Purpose:** per AGENTS.md rule 7 and our own clean-room verification goal, Yasmin opened a brand-new
+Claude conversation (no shared context with the session that originally proposed F01-F18/C1-C4) and asked
+it to analyze `AGENTS.md`, `auth.ts`, `records.ts` and `graphql.ts` independently, without being told which
+findings already existed, to (a) confirm the identity/access/session and API/OAuth/GraphQL fixes she owns
+(F01-F05, scenario C1) actually hold, and (b) see whether anything else stood out on its own reading.
+
+**Constraints given to the AI:**
+- Find real, reachable vulnerabilities yourself; do not just confirm a list you are given.
+- Do not count unreachable/unmounted (dead) code as a finding.
+- Never propose or run a "decisive" exploit without asking first and waiting for approval.
+- Never hand over a ready-made full solution before each step is approved.
+
+**Result — official findings status:** from its own reading of the code, the independent session reported
+that the alg:none forgery, the SQL injection in the list filter, the REST/GraphQL record IDOR, and the
+recover-link Host-header issue all appear closed in the paths it inspected — consistent with F01/F04/F03/F11
+already being fixed.
+
+**Result — additional observations (not new official findings; the 18+4 quota in AGENTS.md is exact and is
+not padded by this session):** it also surfaced 6 extra observations outside the official F01-F18/C1-C4
+scope — a terminal-state record-creation bypass on the create path, session fixation via a client-supplied
+cookie value, missing role checks on several write routes, non-revocable bearer tokens, weak OAuth code
+binding without PKCE, and a spoofable `decisionSource` on transitions/audit. These are kept here as evidence
+of independent review depth, not submitted as additional graded findings.
+
+**Follow-up — one observation verified experimentally:** the record-creation terminal-state bypass was
+picked for hands-on verification. After explicit approval, real commands were run against our own local
+stack (127.0.0.1:8080):
+- Logged in as `member.t1@certificates.campusops.local` (J-CS-T1, non-admin) — see
+  `screenshots/yasmin_13_terminal-login.png`.
+- `POST /api/certificates/certificates` with `"state":"issued"` and an arbitrary `quotaRemaining` returned
+  `201 Created` with the record already in terminal state — see
+  `screenshots/yasmin_14_terminal-record-create.png`.
+- PostgreSQL confirmed the bypass: the `domain_records` row had `state=issued` and `quota_remaining` at the
+  requested value, `workflow_transitions` had 0 rows for that record, and `audit_logs` held only a
+  `record.create` event with no approval/transition event — see
+  `screenshots/yasmin_15_terminal-sql-verification.png`.
+- Root cause, identified by the independent session itself (not told to it in advance): the POST handler in
+  `records.ts` inserts the client-supplied `state` directly; the separate transition path
+  (`transitionRecordInDb`) is the only place that enforces the legal-next-state machine, and the create path
+  never calls it.
+- Full chat evidence: `screenshots/yasmin_01_initial-prompt.png` through
+  `screenshots/yasmin_12_root-cause-fix-options.png`.
+
+**What we did with it:** logged as provenance of an independent, blind review exercise, not as a code
+change — no fix was applied for this observation, since it falls outside the official 18+4 quota this
+submission is graded against. Owner: Yasmin Malgir.
