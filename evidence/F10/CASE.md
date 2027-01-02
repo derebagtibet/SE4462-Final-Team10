@@ -6,7 +6,7 @@
 | Actor / action | A user stores a note containing <img src=x onerror=...>; it renders in another user's browser. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | High — stored XSS executes in the certificate detail view. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

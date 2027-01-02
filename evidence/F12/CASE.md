@@ -6,7 +6,7 @@
 | Actor / action | member.t1 requests GET /artifacts//J-CS-T2/<file> (absolute / ../ traversal) to read a T2 artifact. |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | High — cross-tenant file/artifact disclosure. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

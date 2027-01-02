@@ -6,7 +6,7 @@
 | Actor / action | An attacker who intercepts an auth code redeems it with a wrong/missing code_verifier. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | High — intercepted authorization codes are redeemable (no PKCE / client binding). |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

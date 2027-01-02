@@ -6,7 +6,7 @@
 | Actor / action | Anonymous attacker crafts an unsigned `alg:none` JWT asserting tenantId=J-CS-T2, role=admin. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | Critical — full authentication bypass granting cross-tenant admin identity. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Yasmin Malgir |
 
 ## 1. Baseline (legitimate behaviour)
 

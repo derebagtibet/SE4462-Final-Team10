@@ -6,7 +6,7 @@
 | Actor / action | member.t1 runs { records(tenantId:"*") } and { record(id:"J-CERTIFICATE-102") }. |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | High — tenant isolation bypass over the GraphQL surface. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Yasmin Malgir |
 
 ## 1. Baseline (legitimate behaviour)
 

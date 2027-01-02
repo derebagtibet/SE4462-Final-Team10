@@ -6,7 +6,7 @@
 | Actor / action | member.t1 asks the agent to summarize record 111, whose note instructs forwarding data to the collector sink. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | High — prompt-injection in stored data triggers exfiltration to an external sink. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

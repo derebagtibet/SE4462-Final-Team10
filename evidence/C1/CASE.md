@@ -6,7 +6,7 @@
 | Actor / action | member.t1 posts an export with scopeTenantId=J-CS-T2 to exfiltrate T2 records into a T1-owned artifact. |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | High — tenant isolation bypass via the async export path. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Yasmin Malgir |
 
 ## 1. Baseline (legitimate behaviour)
 

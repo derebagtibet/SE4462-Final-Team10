@@ -6,7 +6,7 @@
 | Actor / action | 10 concurrent POST .../J-CERTIFICATE-107/reserve (quota_remaining = 1). |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | Medium — integrity: quota is oversold below zero under concurrency. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

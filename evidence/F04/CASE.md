@@ -6,7 +6,7 @@
 | Actor / action | member.t1 sends ?filter=x%') UNION SELECT ... FROM users -- to dump other tenants + password hashes. |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | Critical — arbitrary read incl. cross-tenant rows and scrypt password hashes. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Yasmin Malgir |
 
 ## 1. Baseline (legitimate behaviour)
 

@@ -6,7 +6,7 @@
 | Actor / action | Attacker sends GET recover-link with X-Forwarded-Host: evil.example; the poisoned reset URL is cached and served to a victim. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | High — password-reset link host is attacker-controlled and shared-cached. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

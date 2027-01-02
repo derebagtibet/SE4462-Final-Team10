@@ -6,7 +6,7 @@
 | Actor / action | member.t1 POSTs a transition with toState=issued on a draft record (skipping approval). |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | High — a member can self-issue a certificate, skipping the approval state. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

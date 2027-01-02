@@ -6,7 +6,7 @@
 | Actor / action | member.t1 imports XML with <!ENTITY x SYSTEM "file:///etc/hostname"> and an internal http entity. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | Critical — local file read and SSRF to internal services via XML entities. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

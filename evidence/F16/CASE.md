@@ -6,7 +6,7 @@
 | Actor / action | A caller replays the shared INTERNAL_SERVICE_TOKEN against /admin/tenant-secrets; anyone hits /status unauthenticated. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | High — a single shared token grants every internal scope; /status needs no auth. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

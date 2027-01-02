@@ -2,8 +2,8 @@
 
 Every AI suggestion was reviewed, run and accepted / modified / rejected by the team, and is logged here
 (AGENTS.md rule 7). The tool was Claude Code (Opus). All 22 case suggestions were **accepted** after we reproduced
-the issue and verified the fix against authoritative state (not status codes). Owners are placeholders
-(`(assign)`) until the README roster is filled in.
+the issue and verified the fix against authoritative state (not status codes). Owners match the
+README roster (filled in).
 
 | # | Date | Case | Tool | Suggestion (short) | Decision | Evidence that drove the decision | Member |
 |---|------|------|------|--------------------|----------|----------------------------------|--------|

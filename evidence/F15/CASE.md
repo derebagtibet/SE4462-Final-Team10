@@ -6,7 +6,7 @@
 | Actor / action | member.t1 posts a report filter with a huge/arbitrary expression to the flagged filter engine. |
 | Trust boundary | TB-2 (API ↔ database / tenant boundary): tenant-owned data crosses between tenants / principals. |
 | Severity | Medium — flagged dependency + unbounded expression evaluation (DoS / data probing). |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

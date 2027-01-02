@@ -1,8 +1,8 @@
 # SE4462 Final Project — Security Assessment Report
 ## Team 10 · Pack J (Certificate Services)
 
-> **Team roster:** to be filled in — see README.md. Each finding's owner is tracked in `ai-provenance/decisions.md`.
-> **Date:** 2026-12-31 · **Target:** CampusOps local stack, `http://127.0.0.1:8080` (authorised, local-only).
+> **Team roster:** Yasmin Malgir (22070006041), Emir Ersan (23070006057), Tibet Derebağ (23070006024) — see README.md and section 9 below.
+> **Date:** 2027-01-02 · **Target:** CampusOps local stack, `http://127.0.0.1:8080` (authorised, local-only).
 
 ---
 
@@ -285,8 +285,7 @@ Decisions: `ai-provenance/decisions.md` (all 22 accepted after verification; 6 d
 
 ## 9. Team and responsibilities
 
-To be filled in before submission; mirror the README roster, and map each member to the cases they
-owned in `ai-provenance/decisions.md`.
+Mirrors the README roster; each member's cases are also logged per-row in `ai-provenance/decisions.md`.
 
 | Name | Student ID | Cases owned |
 |------|------------|-------------|

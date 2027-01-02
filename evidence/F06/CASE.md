@@ -6,7 +6,7 @@
 | Actor / action | A client calls /oauth/authorize with redirect_uri=https://evil.example/steal. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | Medium — authorization code delivered to an attacker-controlled URI. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

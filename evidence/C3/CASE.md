@@ -6,7 +6,7 @@
 | Actor / action | member.t1 uses the outbound fetcher to reach internal-service and probe admin-scoped data. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | High — SSRF into the internal trust zone plus over-broad workload scope. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

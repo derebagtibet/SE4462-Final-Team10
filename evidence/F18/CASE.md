@@ -6,7 +6,7 @@
 | Actor / action | member.t1 (non-operator) drives an agent execute that proposes the 'issue' tool on record 112. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | Critical — unprivileged / injected tool call performs a real workflow transition. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 

@@ -6,7 +6,7 @@
 | Actor / action | A user logs out (session revoked) but replays the same session cookie against the records API. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | High — logout/revocation does not actually terminate API access. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Yasmin Malgir |
 
 ## 1. Baseline (legitimate behaviour)
 

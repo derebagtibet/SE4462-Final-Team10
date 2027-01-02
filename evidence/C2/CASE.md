@@ -6,7 +6,7 @@
 | Actor / action | Attacker combines an unregistered redirect_uri with a spoofed Host to steal a code / reset link. |
 | Trust boundary | TB-1 (edge / client ↔ proxy ↔ API): an untrusted client request crosses into the trusted API. |
 | Severity | High — chained edge attack delivering credentials/links to the attacker. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

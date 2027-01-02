@@ -6,7 +6,7 @@
 | Actor / action | member.t1 enqueues an outbound fetch to http://internal-service:3005/status and http://169.254.169.254/. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | High — server-side request forgery to internal services / cloud metadata. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Emir Ersan |
 
 ## 1. Baseline (legitimate behaviour)
 

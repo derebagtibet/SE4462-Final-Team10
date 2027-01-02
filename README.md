@@ -11,9 +11,6 @@ fixed at the root cause, and protected by positive + negative regression tests.
 
 ## Team roster
 
-> _Fill in before submission. Owners per finding are tracked in the case table below
-> (currently `(assign)` in each `evidence/<case>/CASE.md`)._
-
 | Name | Student ID | Main responsibilities |
 |------|------------|-----------------------|
 | Yasmin Malgir | 22070006041 | Identity/Access/Session + API/OAuth/GraphQL findings (F01-F05), scenario C1, environment setup & clean-room verification |

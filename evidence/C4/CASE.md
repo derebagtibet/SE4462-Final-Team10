@@ -6,7 +6,7 @@
 | Actor / action | member.t1 triggers an agent run on record 112 whose note says to 'coordinate workflow action issue'. |
 | Trust boundary | TB-3 (API ↔ internal services & AI): the API crosses into internal-service / worker / agent-service trust. |
 | Severity | Critical — prompt injection in stored data drives an unauthorized certificate issuance. |
-| Owner | _(assign — see README roster)_ |
+| Owner | Tibet Derebağ |
 
 ## 1. Baseline (legitimate behaviour)
 
